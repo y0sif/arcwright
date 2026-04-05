@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data (raw data can be large, keep processed datasets tracked)
+datasets/*/raw/
+*.tar.gz
+*.zip
+
+# Model artifacts (too large for git)
+models/
+checkpoints/
+*.bin
+*.safetensors
+*.gguf
+*.pt
+*.pth
+
+# Weights & Biases
+wandb/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Internal docs (project knowledge base, not public)
+docs/
+
+# HuggingFace cache
+.cache/

@@ -1,0 +1,39 @@
+name: Dataset Quality Issue
+description: Report incorrect or low-quality instruction pairs
+labels: ["dataset"]
+body:
+  - type: dropdown
+    id: dataset
+    attributes:
+      label: Dataset
+      options:
+        - OxideCoder-Leptos
+        - OxideCoder-Axum
+        - OxideCoder-Rig
+    validations:
+      required: true
+  - type: dropdown
+    id: issue_type
+    attributes:
+      label: Issue Type
+      options:
+        - Incorrect code (doesn't compile)
+        - Outdated API usage
+        - Hallucinated function/type
+        - Low quality explanation
+        - Duplicate or near-duplicate
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Which example(s) are affected? Include the instruction and what's wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested Fix
+      description: If you know the correct version, please share it

@@ -1,0 +1,81 @@
+[project]
+name = "oxidecoder"
+version = "0.1.0"
+description = "Fine-tuned Gemma 4 model and open-source datasets for modern Rust web and AI development (Leptos, Axum, Rig)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+keywords = ["rust", "llm", "fine-tuning", "gemma", "code-generation", "leptos", "axum", "rig"]
+authors = [{ name = "y0sif" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "datasets>=3.0",
+    "huggingface-hub>=0.25",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+collect = [
+    "gitpython>=3.1",
+    "tree-sitter>=0.23",
+    "tree-sitter-rust>=0.23",
+    "beautifulsoup4>=4.12",
+    "httpx>=0.27",
+]
+generate = [
+    "anthropic>=0.40",
+    "openai>=1.50",
+    "tiktoken>=0.8",
+]
+train = [
+    "unsloth>=2025.3",
+    "transformers>=4.48",
+    "peft>=0.14",
+    "trl>=0.14",
+    "bitsandbytes>=0.45",
+    "accelerate>=1.2",
+    "timm>=1.0",
+    "torch>=2.5",
+    "wandb>=0.19",
+]
+evaluate = [
+    "lm-eval>=0.4",
+    "human-eval",
+]
+dev = [
+    "ruff>=0.8",
+    "pytest>=8.0",
+    "ipykernel>=6.29",
+]
+
+[project.urls]
+Repository = "https://github.com/y0sif/OxideCoder"
+Documentation = "https://github.com/y0sif/OxideCoder/tree/main/docs"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+exclude = ["notebooks/**"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/generate/oss_instruct.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["scripts"]

@@ -1,0 +1,11 @@
+# Auto-detect text files
+* text=auto
+
+# Notebooks (generated, but tracked)
+*.ipynb linguist-generated=true
+
+# Data files
+*.jsonl linguist-detectable=false
+
+# Documentation
+*.md linguist-documentation=true
