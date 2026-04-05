@@ -1,0 +1,18 @@
+{
+  "crate": "axum",
+  "original_count": 1016,
+  "quality_filtered": {
+    "total": 89,
+    "assistant_too_short": 19,
+    "user_too_short": 35,
+    "no_rust_keywords": 0,
+    "bug_detection_no_bug_fix": 29,
+    "test_generation_no_assert": 6
+  },
+  "duplicates_removed": {
+    "total": 212,
+    "exact": 10,
+    "near": 202
+  },
+  "final_count": 715
+}

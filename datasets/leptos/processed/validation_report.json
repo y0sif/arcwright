@@ -1,0 +1,18 @@
+{
+  "crate": "leptos",
+  "original_count": 2046,
+  "quality_filtered": {
+    "total": 9,
+    "assistant_too_short": 0,
+    "user_too_short": 0,
+    "no_rust_keywords": 0,
+    "bug_detection_no_bug_fix": 9,
+    "test_generation_no_assert": 0
+  },
+  "duplicates_removed": {
+    "total": 3,
+    "exact": 0,
+    "near": 3
+  },
+  "final_count": 2034
+}

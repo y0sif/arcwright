@@ -1,0 +1,18 @@
+{
+  "crate": "rig",
+  "original_count": 960,
+  "quality_filtered": {
+    "total": 14,
+    "assistant_too_short": 0,
+    "user_too_short": 0,
+    "no_rust_keywords": 0,
+    "bug_detection_no_bug_fix": 14,
+    "test_generation_no_assert": 0
+  },
+  "duplicates_removed": {
+    "total": 170,
+    "exact": 19,
+    "near": 151
+  },
+  "final_count": 776
+}
