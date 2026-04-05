@@ -22,21 +22,27 @@ uv run python scripts/collect/clone_repos.py
 ## Architecture
 
 ```
-Data Pipeline:  Collect -> Chunk -> Generate -> Validate -> Deduplicate -> Format
-Training:       Load 4-bit model -> Add LoRA -> SFTTrainer -> Merge -> Export GGUF
+Data Pipeline:  Collect -> Chunk -> Generate -> Validate/Dedup -> Train -> Evaluate -> Export+Publish
 ```
 
-### Data Pipeline
-1. `scripts/collect/` - Clone repos, extract .rs files and docs
-2. `scripts/generate/` - Instruction pair generation:
-   - **Primary**: Claude Code skill `/generate-dataset` (free, uses sub-agents)
-   - **Alternative**: `oss_instruct.py` via Claude/OpenAI API (paid)
-3. `scripts/evaluate/` - Validation (cargo check, LLM-as-judge) and deduplication
+### Data Pipeline (Steps 1-4 ✅ Complete)
+1. `scripts/collect/` - Clone repos, extract .rs files, chunk with tree-sitter
+2. `scripts/generate/` - Instruction pair generation via Claude Code sub-agents
+   - `prepare_batches.py` - Chunk selection with category quotas + priority tiers
+   - `generate_batch.py` - Prompt building and result validation
+   - `oss_instruct.py` - Alternative: Claude/OpenAI API (paid)
+3. `scripts/evaluate/` - Validation (`validate_dataset.py`) and dedup (`quality_filter.py`)
 
-### Training
-- Done in Google Colab via notebooks in `notebooks/training/`
-- Uses Unsloth + QLoRA on Gemma 4 E4B-it
-- T4 GPU (15 GB VRAM), fp16, paged_adamw_8bit
+### Current Dataset Status
+- Leptos: 2,034 validated pairs
+- Axum: 715 validated pairs
+- Rig: 776 validated pairs
+- **Total: 3,525 pairs** ready for training
+
+### Next Steps (Steps 6-8)
+6. Fine-tuning: Google Colab + Unsloth + QLoRA on Gemma 4 E4B-it (T4 GPU)
+7. Evaluation: Qualitative prompts + Rust-specific benchmarks
+8. Export + Publish: Upload datasets + model to HuggingFace, GGUF export
 
 ### Datasets
 - `datasets/leptos/` - Leptos framework
