@@ -1,9 +1,9 @@
 """Upload processed datasets to HuggingFace Hub.
 
 Usage:
-    uv run python scripts/evaluate/upload_to_hub.py --crate leptos --repo y0sif/OxideCoder-Leptos
-    uv run python scripts/evaluate/upload_to_hub.py --crate axum --repo y0sif/OxideCoder-Axum
-    uv run python scripts/evaluate/upload_to_hub.py --crate rig --repo y0sif/OxideCoder-Rig
+    uv run python scripts/evaluate/upload_to_hub.py --crate leptos --repo y0sif/Arcwright-Leptos
+    uv run python scripts/evaluate/upload_to_hub.py --crate axum --repo y0sif/Arcwright-Axum
+    uv run python scripts/evaluate/upload_to_hub.py --crate rig --repo y0sif/Arcwright-Rig
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def upload_crate_dataset(crate: str, repo_id: str, base_dir: Path) -> None:
     dataset_dict.push_to_hub(
         repo_id,
         private=False,
-        commit_message=f"Upload OxideCoder-{crate.capitalize()} dataset",
+        commit_message=f"Upload Arcwright-{crate.capitalize()} dataset",
     )
 
     print(f"Dataset uploaded to https://huggingface.co/datasets/{repo_id}")
@@ -47,7 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description="Upload datasets to HuggingFace Hub")
     parser.add_argument("--crate", choices=["leptos", "axum", "rig"], required=True)
     parser.add_argument(
-        "--repo", required=True, help="HuggingFace repo ID (e.g. y0sif/OxideCoder-Leptos)"
+        "--repo", required=True, help="HuggingFace repo ID (e.g. y0sif/Arcwright-Leptos)"
     )
     parser.add_argument(
         "--base-dir",

@@ -1,4 +1,4 @@
-# OxideCoder
+# Arcwright
 
 Fine-tuned Gemma 4 model + open-source Rust datasets for Leptos, Axum, and Rig.
 
@@ -40,7 +40,7 @@ Data Pipeline:  Collect -> Chunk -> Generate -> Validate/Dedup -> Train -> Evalu
 - **Total: 3,525 pairs** ready for training
 
 ### Next Steps (Steps 6-8)
-6. Fine-tuning: Google Colab + Unsloth + QLoRA on Gemma 4 E4B-it (T4 GPU)
+6. Fine-tuning: Lightning.ai + Unsloth + QLoRA on Gemma 4 E4B-it (L40S GPU, bf16)
 7. Evaluation: Qualitative prompts + Rust-specific benchmarks
 8. Export + Publish: Upload datasets + model to HuggingFace, GGUF export
 

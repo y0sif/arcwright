@@ -1,5 +1,5 @@
 [project]
-name = "oxidecoder"
+name = "arcwright"
 version = "0.1.0"
 description = "Fine-tuned Gemma 4 model and open-source datasets for modern Rust web and AI development (Leptos, Axum, Rig)"
 readme = "README.md"
@@ -56,8 +56,8 @@ dev = [
 ]
 
 [project.urls]
-Repository = "https://github.com/y0sif/OxideCoder"
-Documentation = "https://github.com/y0sif/OxideCoder/tree/main/docs"
+Repository = "https://github.com/y0sif/Arcwright"
+Documentation = "https://github.com/y0sif/Arcwright/tree/main/docs"
 
 [tool.ruff]
 line-length = 100

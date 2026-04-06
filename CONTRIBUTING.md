@@ -1,6 +1,6 @@
-# Contributing to OxideCoder
+# Contributing to Arcwright
 
-Thank you for your interest in contributing to OxideCoder! This project aims to build high-quality, open-source instruction datasets and fine-tuned models for modern Rust development.
+Thank you for your interest in contributing to Arcwright! This project aims to build high-quality, open-source instruction datasets and fine-tuned models for modern Rust development.
 
 ## How to Contribute
 
@@ -39,8 +39,8 @@ All instruction pairs use ChatML format in JSONL files:
 ### Development Setup
 
 ```bash
-git clone https://github.com/y0sif/OxideCoder.git
-cd OxideCoder
+git clone https://github.com/y0sif/Arcwright.git
+cd Arcwright
 uv sync --extra dev --extra collect --extra generate
 ```
 

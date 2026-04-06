@@ -1,4 +1,4 @@
-# OxideCoder
+# Arcwright
 
 Fine-tuned Gemma 4 model and open-source datasets for modern Rust web and AI development.
 
@@ -6,23 +6,23 @@ Fine-tuned Gemma 4 model and open-source datasets for modern Rust web and AI dev
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Datasets](https://img.shields.io/badge/HuggingFace-Datasets-yellow.svg)](https://huggingface.co/y0sif)
 
-OxideCoder specializes in three modern Rust frameworks that are rapidly evolving and underrepresented in existing code LLMs: **Leptos** (reactive web framework), **Axum** (web server framework), and **Rig** (AI/LLM framework for Rust). The project produces both open-source instruction datasets and a fine-tuned model based on Google's Gemma 4.
+Arcwright specializes in three modern Rust frameworks that are rapidly evolving and underrepresented in existing code LLMs: **Leptos** (reactive web framework), **Axum** (web server framework), and **Rig** (AI/LLM framework for Rust). The project produces both open-source instruction datasets and a fine-tuned model based on Google's Gemma 4.
 
-## Why OxideCoder?
+## Why Arcwright?
 
 Existing code LLMs struggle with modern Rust crates because:
 - Training data is dominated by Python, JavaScript, and older Rust patterns
 - Fast-moving crates like Leptos, Axum, and Rig have APIs that change frequently
 - There are no dedicated instruction-tuning datasets for these frameworks
 
-OxideCoder fills this gap with high-quality, crate-specific instruction datasets and a fine-tuned model trained on real source code and documentation.
+Arcwright fills this gap with high-quality, crate-specific instruction datasets and a fine-tuned model trained on real source code and documentation.
 
 ## Quick Start
 
 ```bash
 # Clone the repository
-git clone https://github.com/y0sif/OxideCoder.git
-cd OxideCoder
+git clone https://github.com/y0sif/Arcwright.git
+cd Arcwright
 
 # Install dependencies (using uv)
 uv sync
@@ -30,21 +30,21 @@ uv sync
 # Install with dataset collection tools
 uv sync --extra collect
 
-# Install with training dependencies (for Colab, see notebooks/)
+# Install with training dependencies (see notebooks/)
 uv sync --extra train
 ```
 
 ## Project Structure
 
 ```
-OxideCoder/
+Arcwright/
 ├── scripts/
 │   ├── collect/          # Data collection from GitHub repos and docs
 │   ├── generate/         # Instruction-response pair generation (OSS-Instruct)
 │   └── evaluate/         # Model evaluation and benchmarking
 ├── notebooks/
-│   ├── data_generation/  # Colab notebooks for dataset creation
-│   └── training/         # Colab notebooks for fine-tuning
+│   ├── data_generation/  # Notebooks for dataset creation
+│   └── training/         # Fine-tuning notebooks (Lightning.ai)
 ├── datasets/
 │   ├── leptos/           # Leptos framework dataset
 │   ├── axum/             # Axum framework dataset
@@ -62,9 +62,9 @@ Three open-source instruction-tuning datasets, each focused on a specific Rust c
 
 | Dataset | Crate | Focus | Format |
 |---------|-------|-------|--------|
-| `OxideCoder-Leptos` | [Leptos](https://github.com/leptos-rs/leptos) | Reactive web UI, SSR, signals, components | ChatML |
-| `OxideCoder-Axum` | [Axum](https://github.com/tokio-rs/axum) | HTTP routing, middleware, extractors, state | ChatML |
-| `OxideCoder-Rig` | [Rig](https://github.com/0xPlaygrounds/rig) | LLM agents, embeddings, vector stores in Rust | ChatML |
+| `Arcwright-Leptos` | [Leptos](https://github.com/leptos-rs/leptos) | Reactive web UI, SSR, signals, components | ChatML |
+| `Arcwright-Axum` | [Axum](https://github.com/tokio-rs/axum) | HTTP routing, middleware, extractors, state | ChatML |
+| `Arcwright-Rig` | [Rig](https://github.com/0xPlaygrounds/rig) | LLM agents, embeddings, vector stores in Rust | ChatML |
 
 Each dataset contains instruction-response pairs across these categories:
 - **Code generation** (30-40%): "Write a function that..."
@@ -91,9 +91,10 @@ See `scripts/generate/README.md` for details on both methods.
 
 ## Model
 
-**Base model**: Gemma 4 E4B-it (~4.5B active parameters)
+**Base model**: Gemma 4 E4B-it (~12B parameters, ~4.5B active via MoE)
 **Method**: QLoRA (4-bit quantization + LoRA adapters) via Unsloth
-**Hardware**: Google Colab free tier (T4, 15 GB VRAM)
+**Hardware**: Lightning.ai Studio (L40S, 48 GB VRAM)
+**Training data**: 3,172 instruction pairs (train) / 353 (eval)
 
 ### Training Configuration
 
@@ -104,14 +105,14 @@ See `scripts/generate/README.md` for details on both methods.
 | Target modules | q, k, v, o, gate, up, down projections |
 | Learning rate | 2e-4 |
 | Optimizer | paged_adamw_8bit |
-| Batch size | 2 (effective 8 with grad accumulation) |
+| Batch size | 4 (effective 16 with grad accumulation) |
+| Epochs | 2 |
 | Max sequence length | 2048 |
-| Precision | fp16 |
+| Precision | bf16 |
 
 ### Training Notebooks
 
-Open directly in Google Colab:
-- `notebooks/training/oxidecoder_finetune.ipynb` - Main fine-tuning notebook
+- `notebooks/training/arcwright_finetune.ipynb` - Main fine-tuning notebook (Lightning.ai)
 - `notebooks/data_generation/generate_pairs.ipynb` - Dataset generation notebook
 
 ## Evaluation
@@ -142,12 +143,12 @@ uv run pytest
 ## Roadmap
 
 - [x] Project scaffolding and documentation
-- [ ] Data collection scripts for Leptos, Axum, Rig
-- [ ] Instruction pair generation pipeline
-- [ ] Dataset validation and deduplication
-- [ ] Upload datasets to HuggingFace Hub
-- [ ] Fine-tune Gemma 4 E4B on combined dataset
+- [x] Data collection scripts for Leptos, Axum, Rig
+- [x] Instruction pair generation pipeline
+- [x] Dataset validation and deduplication
+- [x] Fine-tune Gemma 4 E4B on combined dataset
 - [ ] Evaluate model and publish benchmarks
+- [ ] Upload datasets and model to HuggingFace Hub
 - [ ] Export to GGUF for local inference
 - [ ] Community feedback and dataset v2
 

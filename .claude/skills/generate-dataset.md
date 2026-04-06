@@ -1,11 +1,11 @@
 ---
-description: "Generate instruction-response pairs for OxideCoder datasets using Claude Code sub-agents. This is the primary dataset generation method (free, no API costs)."
+description: "Generate instruction-response pairs for Arcwright datasets using Claude Code sub-agents. This is the primary dataset generation method (free, no API costs)."
 argument-hint: "Crate name and optional limit (e.g., 'leptos 50', 'axum', 'rig 100')"
 ---
 
 # Generate Dataset via Claude Code
 
-You are generating high-quality instruction-response pairs for the OxideCoder project. This uses Claude Code sub-agents instead of paid API calls.
+You are generating high-quality instruction-response pairs for the Arcwright project. This uses Claude Code sub-agents instead of paid API calls.
 
 ## Input
 
