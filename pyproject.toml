@@ -18,6 +18,7 @@ classifiers = [
 dependencies = [
     "datasets>=3.0",
     "huggingface-hub>=0.25",
+    "openai>=2.30.0",
     "tqdm>=4.66",
 ]
 

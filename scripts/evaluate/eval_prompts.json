@@ -1,0 +1,107 @@
+[
+  {
+    "id": "leptos_01",
+    "crate": "leptos",
+    "category": "code_generation",
+    "prompt": "Write a Leptos component that displays a counter with increment and decrement buttons. Use reactive signals for state management.",
+    "key_expectations": ["create_signal or RwSignal", "view! macro or #[component]", "on:click handlers", "reactive state updates"]
+  },
+  {
+    "id": "leptos_02",
+    "crate": "leptos",
+    "category": "code_explanation",
+    "prompt": "Explain how Leptos server functions work. How do you define one, and how does it handle the boundary between client and server code?",
+    "key_expectations": ["#[server] attribute", "ServerFnError", "automatic serialization", "works with SSR"]
+  },
+  {
+    "id": "leptos_03",
+    "crate": "leptos",
+    "category": "api_usage",
+    "prompt": "Show how to create a derived signal in Leptos that computes a filtered list from a reactive signal containing a Vec of items.",
+    "key_expectations": ["Signal or Memo", "closure-based derivation", "reactive dependency tracking"]
+  },
+  {
+    "id": "leptos_04",
+    "crate": "leptos",
+    "category": "code_generation",
+    "prompt": "Write a Leptos component that fetches data from an API endpoint using create_resource and displays a loading state, error state, and the data.",
+    "key_expectations": ["create_resource or Resource", "Suspense or Transition", "loading/error handling", "async data fetching"]
+  },
+  {
+    "id": "leptos_05",
+    "crate": "leptos",
+    "category": "bug_detection",
+    "prompt": "What's wrong with this Leptos code?\n\n```rust\n#[component]\nfn Counter() -> impl IntoView {\n    let count = create_signal(0);\n    view! {\n        <button on:click=move |_| count.set(count.get() + 1)>\n            \"Count: \" {count.get()}\n        </button>\n    }\n}\n```",
+    "key_expectations": ["create_signal returns tuple (getter, setter)", "destructure into (count, set_count)", "correct signal API usage"]
+  },
+  {
+    "id": "axum_01",
+    "crate": "axum",
+    "category": "code_generation",
+    "prompt": "Write an Axum web server with a POST /users endpoint that accepts JSON input, validates it, and returns a created user with a generated ID.",
+    "key_expectations": ["Router", "Json extractor", "serde Deserialize", "StatusCode", "async handler"]
+  },
+  {
+    "id": "axum_02",
+    "crate": "axum",
+    "category": "code_generation",
+    "prompt": "Show how to implement middleware in Axum that logs the request method, path, and response time for every request.",
+    "key_expectations": ["tower middleware or from_fn", "Request/Response types", "timing with Instant", "layer application"]
+  },
+  {
+    "id": "axum_03",
+    "crate": "axum",
+    "category": "api_usage",
+    "prompt": "How do I share application state across Axum handlers? Show an example with a database connection pool.",
+    "key_expectations": ["State extractor", "Arc or Extension", "with_state on Router", "Clone derive or Arc wrapping"]
+  },
+  {
+    "id": "axum_04",
+    "crate": "axum",
+    "category": "code_explanation",
+    "prompt": "Explain the Axum extractor pattern. How do extractors like Path, Query, Json, and State work, and what order do they need to be in the handler signature?",
+    "key_expectations": ["FromRequest / FromRequestParts", "last extractor consumes body", "compile-time type checking", "ordering rules"]
+  },
+  {
+    "id": "axum_05",
+    "crate": "axum",
+    "category": "code_generation",
+    "prompt": "Write an Axum handler that implements JWT authentication using an extractor. Show the extractor implementation and how to protect routes with it.",
+    "key_expectations": ["FromRequestParts impl", "Authorization header", "token validation", "custom rejection type"]
+  },
+  {
+    "id": "rig_01",
+    "crate": "rig",
+    "category": "code_generation",
+    "prompt": "Show how to create a basic AI agent with Rig that uses OpenAI as the provider and can respond to user messages.",
+    "key_expectations": ["openai::Client", "agent or completion", "preamble/system message", "prompt method"]
+  },
+  {
+    "id": "rig_02",
+    "crate": "rig",
+    "category": "api_usage",
+    "prompt": "How do I add tool use (function calling) to a Rig agent? Show a complete example of defining a tool and having the agent use it.",
+    "key_expectations": ["Tool trait or #[tool]", "tool definition with schema", "agent.tool()", "structured input/output"]
+  },
+  {
+    "id": "rig_03",
+    "crate": "rig",
+    "category": "code_generation",
+    "prompt": "Write a Rig application that creates embeddings for a list of documents and stores them in an in-memory vector store for semantic search.",
+    "key_expectations": ["EmbeddingModel", "VectorStore or InMemoryVectorStore", "embed documents", "similarity search"]
+  },
+  {
+    "id": "rig_04",
+    "crate": "rig",
+    "category": "code_explanation",
+    "prompt": "Explain how Rig's RAG (Retrieval Augmented Generation) pipeline works. How do you connect a vector store to an agent for context-aware responses?",
+    "key_expectations": ["vector store integration", "context retrieval", "agent with RAG pipeline", "embedding + completion flow"]
+  },
+  {
+    "id": "rig_05",
+    "crate": "rig",
+    "category": "api_usage",
+    "prompt": "Show how to use Rig with Anthropic's Claude as the LLM provider instead of OpenAI.",
+    "key_expectations": ["anthropic::Client or provider config", "model selection", "API key configuration", "same agent interface"]
+  }
+]
