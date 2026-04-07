@@ -34,15 +34,21 @@ Data Pipeline:  Collect -> Chunk -> Generate -> Validate/Dedup -> Train -> Evalu
 3. `scripts/evaluate/` - Validation (`validate_dataset.py`) and dedup (`quality_filter.py`)
 
 ### Current Dataset Status
-- Leptos: 2,034 validated pairs
-- Axum: 715 validated pairs
-- Rig: 776 validated pairs
-- **Total: 3,525 pairs** ready for training
+- Leptos: 2,034 validated pairs (v1, high quality)
+- Axum: 1,153 validated pairs (v1 715 + v2 438, **v2 needs cleaning**)
+- Rig: 1,527 validated pairs (v1 776 + v2 751, **v2 needs cleaning**)
+- **Total: 4,714 pairs** — v2 data has quality issues, see below
+- Combined files: `datasets/combined_train.jsonl` (4,242) + `combined_test.jsonl` (472)
 
-### Next Steps (Steps 6-8)
-6. Fine-tuning: Lightning.ai + Unsloth + QLoRA on Gemma 4 E4B-it (L40S GPU, bf16)
-7. Evaluation: Qualitative prompts + Rust-specific benchmarks
-8. Export + Publish: Upload datasets + model to HuggingFace, GGUF export
+### Training History
+- **v1**: Gemma 4 E4B, QLoRA, 2 epochs, 3,525 pairs → scored 3.05/10
+- **v2**: Gemma 4 E4B, QLoRA r=32, 4 epochs, 4,714 pairs → scored 2.40/10 (REGRESSED)
+- v2 regression caused by bad training data from Haiku sub-agents (see Data Quality Rules)
+
+### Next Steps
+- Clean v2 data (remove hallucinated entries, placeholders, generic filler)
+- Retrain with clean data using the v2 notebook hyperparams
+- See `docs/v2-plan.md` for full plan
 
 ### Datasets
 - `datasets/leptos/` - Leptos framework
@@ -50,6 +56,37 @@ Data Pipeline:  Collect -> Chunk -> Generate -> Validate/Dedup -> Train -> Evalu
 - `datasets/rig/` - Rig AI framework
 - Format: ChatML (messages array with system/user/assistant roles)
 - Each dataset has `raw/` (collected code) and `processed/` (instruction pairs)
+
+## Data Quality Rules — CRITICAL
+
+These rules exist because v2 training wasted hours and money due to bad data.
+
+### NEVER use Haiku or any small model to generate training data
+- Haiku does NOT know Rig, advanced Axum, or Leptos 0.7+ APIs
+- It hallucinated fake APIs (`Agent::new()`, `.with_instructions()`, `ProviderRequest`)
+- It generated placeholder responses ("Complete implementation would be provided here...")
+- **Only use Sonnet or Opus** for generating instruction pairs
+- If budget is a concern, generate fewer pairs with a stronger model rather than more with a weak one
+
+### Every generated pair MUST be validated before training
+- Run `quality_filter.py` — but it only checks length and keywords, not API correctness
+- After generation, **spot-check at least 20 random entries per crate** for:
+  - Hallucinated APIs (functions/types that don't exist in the crate)
+  - Placeholder/template text instead of real code
+  - Framework contamination (e.g., Leptos code in Axum responses)
+  - Generic Rust that doesn't use the target crate at all
+- If more than 5% of spot-checked entries are bad, reject the entire batch
+
+### Rig is the highest-risk crate
+- Most models (including Sonnet) have limited knowledge of Rig's API
+- Rig training data should be verified against the actual Rig source code in `datasets/rig/raw/`
+- Known real Rig APIs: `rig::providers::openai::Client`, `client.agent("model")`, `.preamble()`, `.build()`, `Tool` trait, `EmbeddingsBuilder`, `InMemoryVectorStore`, `.dynamic_context()`
+- Known hallucinated APIs: `rig_ai::`, `#[tool]` macro, `EmbeddingModel::from_pretrained()`, `Agent::new()`, `.with_instructions()`
+
+### Dataset balance matters but quality > quantity
+- Don't sacrifice quality to hit a target count
+- 500 correct pairs beat 1,500 pairs with 30% garbage
+- v1 Leptos (2,034 pairs) was high quality; v2 Axum/Rig additions degraded overall quality
 
 ## Conventions
 
