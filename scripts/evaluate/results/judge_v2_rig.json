@@ -1,0 +1,42 @@
+{
+  "rig_01": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 4,
+    "justification": "Uses fabricated imports (rig_ai instead of rig), invents non-existent APIs (Preamble struct, SystemMessage, from_api_key). Actual API: openai::Client::from_env() then client.agent().preamble(string).build(). Won't compile."
+  },
+  "rig_02": {
+    "correctness": 2,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "Invents #[tool] macro and #[input/#[output]] attributes that don't exist in Rig. Actual API requires manual Tool trait impl with const NAME, async definition()/call() methods. Structure completely wrong."
+  },
+  "rig_03": {
+    "correctness": 3,
+    "completeness": 4,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 5,
+    "justification": "Correct high-level concepts (EmbeddingModel, InMemoryVectorStore, semantic search) but uses wrong APIs. No EmbeddingModel::from_pretrained(). Uses EmbeddingsBuilder with simple_document() and .add_documents().await. Async/await handling is correct but method names wrong."
+  },
+  "rig_04": {
+    "correctness": 3,
+    "completeness": 5,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 7,
+    "justification": "Explanation of RAG concept is accurate and well-structured. Code example fabricates AgentBuilder methods: preloaded_documents(), with_retriever(), vectorstore_retriever(). Actual API: .dynamic_context(n, index). Understanding is there but Rig API usage is wrong."
+  },
+  "rig_05": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "Completely misses Rig API. Gives bash environment setup and YAML config instructions instead of Rust code. Actual API: anthropic::ClientBuilder with .anthropic_version().build(), then client.agent() same as OpenAI. No Rust example provided."
+  }
+}

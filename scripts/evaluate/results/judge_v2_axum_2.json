@@ -1,0 +1,18 @@
+{
+  "axum_04": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 1,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "Response attempts to explain the extractor pattern but contains fundamental inaccuracies. It invents a 'layered' extraction model with non-existent concepts like 'RequestData<T>' wrapper and wrong trait bounds. The code examples are pseudocode/hallucinated and won't compile. While it touches on ordering rules, it misses the key distinction between FromRequestParts (doesn't consume body, can appear anywhere) and FromRequest (consumes body, must be last). The explanation conflates unrelated concepts."
+  },
+  "axum_05": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 2,
+    "justification": "Response is fundamentally broken and non-functional. Uses invalid trait syntax (FromRequest<AppState, JwtVerifier>), nonsensical associated types (type 'static = Claims), and incorrect method signatures that don't match Axum's FromRequest trait. The jwt_middleware function is completely malformed with non-existent methods. Header parsing logic is circular. Code will not compile. The response demonstrates severe misunderstanding of Axum's extractor system and JWT token handling. It covers the right topic area but implementation is entirely incorrect."
+  }
+}

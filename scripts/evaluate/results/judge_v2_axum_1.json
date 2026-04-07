@@ -1,0 +1,26 @@
+{
+  "axum_01": {
+    "correctness": 2,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 2,
+    "explanation": 2,
+    "justification": "Over-engineered custom FromRequest implementation that won't compile. Uses deprecated async_std, wrong imports (axum::AppState, axum::async_trait don't exist), and incorrect error type syntax. Missing Router setup and StatusCode::CREATED. Should simply use Json extractor per Axum docs."
+  },
+  "axum_02": {
+    "correctness": 1,
+    "completeness": 1,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 1,
+    "justification": "Fundamentally broken. Implements fictional traits (IntoLayer, tower::Layer in wrong way) that don't exist in this context. No actual logging logic shown. Should use middleware::from_fn with Instant for timing. Code is incomplete and won't compile. Severe misunderstanding of tower/axum middleware patterns."
+  },
+  "axum_03": {
+    "correctness": 3,
+    "completeness": 4,
+    "idiomatic": 2,
+    "crate_knowledge": 3,
+    "explanation": 5,
+    "justification": "Conceptually understands State/Arc sharing but examples won't compile. Mixes Leptos APIs (leptos::server_fn_service, leptos_routes_with_state) into Axum code. Uses invalid handler syntax (#[axum::routing::get]) and references non-existent types like impl axum::handler. Explanation is reasonable but code examples are broken with framework contamination."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "leptos_04": {
+    "correctness": 1,
+    "completeness": 1,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 1,
+    "justification": "Code is severely corrupted with hallucinated APIs (#[server(GetPosts, data=...)], leptos_server::fetch_data, #[section], move_context). The view! macro ends with massive empty {} sequences indicating truncation. Uses deprecated patterns and non-existent Leptos functions. Will not compile. Fails all key expectations for create_resource, proper Suspense usage, and error handling."
+  },
+  "leptos_05": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 1,
+    "justification": "Fundamentally misunderstands the bug. The prompt's code is actually buggy because create_signal(0) returns a tuple (ReadSignal, WriteSignal) that must be destructured as let (count, set_count) = create_signal(0). The response incorrectly claims the code is correct and idiomatic. Introduces false bugs with non-existent Leptos functions (move_signal). Fails to meet key expectation of identifying the destructuring requirement."
+  }
+}

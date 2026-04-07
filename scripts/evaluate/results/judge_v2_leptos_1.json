@@ -1,0 +1,26 @@
+{
+  "leptos_01": {
+    "correctness": 3,
+    "completeness": 2,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "Response uses correct create_signal and #[component] APIs, but has critical flaws: move_only_function() doesn't exist in Leptos, const Memo syntax is incorrect, code is incomplete/truncated with dangling error handling, and won't compile. Missing the key on:click handlers for increment/decrement buttons. The explanation is reasonable but the implementation is broken."
+  },
+  "leptos_02": {
+    "correctness": 5,
+    "completeness": 3,
+    "idiomatic": 4,
+    "crate_knowledge": 5,
+    "explanation": 6,
+    "justification": "Good conceptual explanation of server functions with #[server], ServerFnError, and automatic serialization covered correctly. However, the example code has syntax errors (#[server(CreatePost, data = 'Input')]] with double bracket) and inaccurate details (data='field_name' parameter doesn't work that way). The explanation is mostly sound but incomplete. Missing proper examples of how SSR works with server functions. Response is truncated."
+  },
+  "leptos_03": {
+    "correctness": 4,
+    "completeness": 4,
+    "idiomatic": 3,
+    "crate_knowledge": 3,
+    "explanation": 4,
+    "justification": "Uses correct Signal and Memo APIs with closure-based derivation. However, uses non-existent create_derived_signal() instead of create_memo/Signal. Invalid import of reactive_futures::ReadSignal. For loop syntax has error (each=move $todos|todo| is invalid). The filter logic is convoluted and incorrect. Code is incomplete and won't compile. Does show understanding of reactive dependencies but the implementation has multiple API errors and syntax problems."
+  }
+}
