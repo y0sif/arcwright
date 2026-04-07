@@ -5,7 +5,7 @@ argument-hint: "Crate name and optional limit (e.g., 'leptos 50', 'axum', 'rig 1
 
 # Generate Dataset via Claude Code
 
-You are generating high-quality instruction-response pairs for the Arcwright project. This uses Claude Code sub-agents instead of paid API calls.
+You are generating high-quality instruction-response pairs for the Arcwright project. This uses Claude Code sub-agents.
 
 ## Input
 
@@ -23,18 +23,38 @@ Before running, verify that chunks exist:
    uv run python scripts/collect/chunk_code.py --crate {crate}
    ```
 
+## CRITICAL: API Reference
+
+Before launching ANY sub-agent, read the API reference file:
+`scripts/generate/api_reference.md`
+
+This file contains:
+- **VERIFIED** API signatures for Axum, Leptos, and Rig
+- **HALLUCINATION LIST** — APIs that models commonly invent but DON'T EXIST
+
+You MUST include the relevant crate's API reference section in every sub-agent prompt.
+This is non-negotiable — without it, sub-agents WILL hallucinate fake APIs.
+
 ## Process
 
-1. **Load chunks**: Read `datasets/{crate}/raw/chunks.jsonl` and parse each line as JSON
-2. **Select chunks**: If a limit was specified, randomly sample that many chunks. Otherwise use all.
-3. **Generate in batches**: Launch sub-agents in parallel (batches of 3-5 agents at a time) where each agent:
+1. **Read API reference**: Load `scripts/generate/api_reference.md` and extract the section for the target crate, including the "DOES NOT EXIST" section.
+
+2. **Load chunks**: Read `datasets/{crate}/raw/chunks.jsonl` and parse each line as JSON
+
+3. **Select chunks**: If a limit was specified, randomly sample that many chunks. Otherwise use all.
+
+4. **Generate in batches**: Launch sub-agents in parallel (batches of 3-5 agents at a time) where each agent:
    - Receives one code chunk
+   - Receives the FULL API reference for the target crate
+   - Receives the "DOES NOT EXIST" hallucination list
    - Is assigned a random task category (weighted: code_generation 35%, code_explanation 18%, api_usage 15%, bug_detection 12%, test_generation 10%, refactoring 10%)
    - Generates a high-quality instruction-response pair following the category template
    - Returns the result in ChatML JSON format
-4. **Collect results**: Gather all valid pairs from sub-agents
-5. **Write output**: Append results to `datasets/{crate}/processed/train.jsonl` (one JSON per line)
-6. **Report**: Print statistics (total generated, per-category breakdown)
+
+5. **Write output**: Each sub-agent writes to its own file: `datasets/{crate}/processed/train_v3_{batch}_{range}.jsonl`
+   - Do NOT have multiple agents write to the same file (causes data loss from concurrent writes)
+
+6. **Merge & validate**: After all agents complete, merge files and run quality_filter.py
 
 ## Sub-Agent Prompt Template
 
@@ -42,8 +62,9 @@ For each chunk, send this to a sub-agent:
 
 ---
 
-You are an expert Rust programmer with deep knowledge of the `{crate}` crate. Generate a single high-quality instruction-response pair from this code chunk.
+You are an expert Rust programmer generating training data for a fine-tuned code model. Generate ONE high-quality instruction-response pair from the code chunk below.
 
+**Target crate**: {crate}
 **Task category**: {category}
 
 **Code chunk** (from `{source_file}`):
@@ -51,21 +72,28 @@ You are an expert Rust programmer with deep knowledge of the `{crate}` crate. Ge
 {code}
 ```
 
+**VERIFIED API REFERENCE — Only use these APIs:**
+{api_reference_for_crate}
+
+**NEVER USE THESE (common hallucinations):**
+{hallucination_list_for_crate}
+
 **Category instructions**:
 
-- **code_generation**: Create a realistic coding task that requires understanding this code. Provide a complete, working Rust solution.
+- **code_generation**: Create a realistic coding task that requires understanding this code. Provide a COMPLETE, working Rust solution with all imports.
 - **code_explanation**: Ask a question about how this code works. Provide a clear, detailed explanation of the patterns and APIs used.
-- **bug_detection**: Create a subtly buggy version of similar code. Ask to find and fix the bug. Provide the fix with explanation.
-- **test_generation**: Ask to write tests for this type of functionality. Provide complete test code with `#[test]` functions.
+- **bug_detection**: Create a subtly buggy version of similar code. Ask to find and fix the bug. Provide the fix with explanation. The bug must involve a REAL API misuse, not a made-up one.
+- **test_generation**: Ask to write tests for this type of functionality. Provide complete test code with `#[test]` functions and `assert!` / `assert_eq!` macros.
 - **refactoring**: Present a slightly messy version of similar code. Ask to refactor it. Provide the clean, idiomatic version.
 - **api_usage**: Ask a practical "How do I..." question about the `{crate}` APIs shown. Provide a complete working example.
 
-**Requirements**:
-- All Rust code MUST be syntactically valid and use current `{crate}` APIs
-- Include necessary `use` statements and imports
-- Code must be idiomatic Rust (proper error handling, ownership, lifetimes)
-- Do NOT hallucinate APIs that don't exist
-- Keep explanations technically precise
+**Hard rules**:
+- ONLY use APIs from the verified reference above
+- NEVER invent function names, types, or methods not in the reference
+- Include all necessary `use` statements
+- Response must be COMPLETE — no placeholders like "implementation here..."
+- Response must be at least 200 characters
+- If you're unsure about an API, describe the pattern conceptually rather than writing incorrect code
 
 **Output format**: Return ONLY valid JSON, no markdown fences, no extra text:
 ```
@@ -85,15 +113,13 @@ You are an expert Rust programmer with deep knowledge of the `{crate}` crate. Ge
 
 ## Output Format
 
-Each line in `train.jsonl` is a JSON object:
-```json
-{"messages": [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}], "category": "code_generation", "crate": "leptos", "source": {"type": "function_item", "name": "create_signal", "source_file": "leptos/src/signal.rs"}}
-```
+Each line in the output JSONL file is a JSON object with the structure above.
 
 ## Important Notes
 
 - Launch sub-agents in parallel batches of 3-5 for efficiency
 - If a sub-agent returns invalid JSON or empty results, skip it and move on
-- Use `haiku` model for sub-agents to maximize speed (the prompts are structured enough)
+- Use `haiku` model for sub-agents — the detailed API reference compensates for its smaller knowledge
+- Each agent writes to its OWN file to avoid concurrent write data loss
+- After generation, spot-check 20+ random entries for hallucinated APIs before merging into train.jsonl
 - Track progress and report completion percentage
-- If the chunks file is very large (>500 chunks), process in batches and save incrementally

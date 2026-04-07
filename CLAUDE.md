@@ -61,12 +61,12 @@ Data Pipeline:  Collect -> Chunk -> Generate -> Validate/Dedup -> Train -> Evalu
 
 These rules exist because v2 training wasted hours and money due to bad data.
 
-### NEVER use Haiku or any small model to generate training data
-- Haiku does NOT know Rig, advanced Axum, or Leptos 0.7+ APIs
-- It hallucinated fake APIs (`Agent::new()`, `.with_instructions()`, `ProviderRequest`)
-- It generated placeholder responses ("Complete implementation would be provided here...")
-- **Only use Sonnet or Opus** for generating instruction pairs
-- If budget is a concern, generate fewer pairs with a stronger model rather than more with a weak one
+### Always provide API reference context when generating training data
+- Sub-agents (including Haiku) WILL hallucinate APIs if not given explicit reference material
+- The file `scripts/generate/api_reference.md` contains verified API signatures for all 3 crates
+- This file MUST be included in every sub-agent prompt — see the `/generate-dataset` skill
+- It also lists known hallucinations (fake APIs models commonly invent) as a blocklist
+- v2 failed because sub-agents were given code chunks with no API context, so they made up APIs
 
 ### Every generated pair MUST be validated before training
 - Run `quality_filter.py` — but it only checks length and keywords, not API correctness
