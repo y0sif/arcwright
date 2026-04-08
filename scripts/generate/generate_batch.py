@@ -39,8 +39,8 @@ CATEGORY_INSTRUCTIONS = {
         "Provide a COMPLETE working Rust solution with all imports."
     ),
     "code_explanation": (
-        "Ask how this code works. Explain the specific patterns, "
-        "types, and {crate} APIs used — not generic observations."
+        "Ask how this code works. Explain the specific {crate} APIs, "
+        "types, and patterns used. Name exact functions/traits from the VERIFIED list."
     ),
     "api_usage": (
         'Ask a practical "How do I..." question about the {crate} APIs shown. '
@@ -51,12 +51,12 @@ CATEGORY_INSTRUCTIONS = {
         "The bug must involve a REAL API misuse. Provide the fix."
     ),
     "test_generation": (
-        "Write tests for this functionality. "
-        "Provide complete #[test] functions with real assert! macros."
+        "Write tests for this {crate} functionality using real {crate} types. "
+        "Provide complete #[test] functions with real assert! macros — not generic string tests."
     ),
     "refactoring": (
-        "Present a messier version of similar {crate} code. "
-        "Refactor it — the refactored version MUST differ from the input."
+        "Present a messier version of similar {crate} code that uses VERIFIED APIs. "
+        "Refactor it — the refactored version MUST differ from the input and use {crate} APIs."
     ),
 }
 
@@ -112,10 +112,13 @@ DOES NOT EXIST (never use these):
 {hallucinations}
 
 Hard rules:
+- Response MUST use at least one API from the VERIFIED list above
+- If a type/function is not in the VERIFIED list, DO NOT use it
 - Response must be COMPLETE working code with all `use` imports
 - No placeholders ("// implementation here", todo!(), "/* ... */")
-- Must directly address the question with {crate_name}-specific code
+- Must directly answer the USER question — not a loosely related topic
 - Response must differ from the input code (don't just echo it back)
+- No generic Rust code — every response must teach {crate_name}-specific patterns
 - At least 200 characters in the assistant response
 
 Output ONLY valid JSON (no markdown fences). Format:
