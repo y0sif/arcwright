@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 SYSTEM_PROMPT = (
@@ -34,58 +35,98 @@ SYSTEM_PROMPT = (
 
 CATEGORY_INSTRUCTIONS = {
     "code_generation": (
-        "Create a realistic coding task that requires understanding this code. "
-        "Provide a complete, working Rust solution."
+        "Create a realistic coding task based on this code. "
+        "Provide a COMPLETE working Rust solution with all imports."
     ),
     "code_explanation": (
-        "Ask a question about how this code works. "
-        "Provide a clear, detailed explanation of the patterns and APIs used."
+        "Ask how this code works. Explain the specific patterns, "
+        "types, and {crate} APIs used — not generic observations."
     ),
     "api_usage": (
-        'Ask a practical "How do I..." question about the `{crate}` APIs shown. '
-        "Provide a complete working example."
+        'Ask a practical "How do I..." question about the {crate} APIs shown. '
+        "Provide a complete working example with imports."
     ),
     "bug_detection": (
-        "Create a subtly buggy version of similar code. "
-        "Ask to find and fix the bug. Provide the fix with explanation."
+        "Create a subtly buggy version of similar {crate} code. "
+        "The bug must involve a REAL API misuse. Provide the fix."
     ),
     "test_generation": (
-        "Ask to write tests for this type of functionality. "
-        "Provide complete test code with `#[test]` functions."
+        "Write tests for this functionality. "
+        "Provide complete #[test] functions with real assert! macros."
     ),
     "refactoring": (
-        "Present a slightly messy version of similar code. "
-        "Ask to refactor it. Provide the clean, idiomatic version."
+        "Present a messier version of similar {crate} code. "
+        "Refactor it — the refactored version MUST differ from the input."
     ),
 }
 
+API_REFERENCE_PATH = Path(__file__).parent / "api_reference.md"
 
-def build_prompt(item: dict, crate_name: str) -> str:
+
+def load_api_reference(crate: str) -> tuple[str, str]:
+    """Load the API reference and hallucination list for a crate.
+
+    Returns (api_section, hallucination_section).
+    """
+    text = API_REFERENCE_PATH.read_text()
+
+    # Extract the crate's API section
+    crate_title = {"axum": "Axum", "leptos": "Leptos", "rig": "Rig"}[crate]
+    api_pattern = rf"## {crate_title}.*?\n(.*?)(?=\n## |\Z)"
+    api_match = re.search(api_pattern, text, re.DOTALL)
+    api_section = api_match.group(1).strip() if api_match else ""
+
+    # Extract the hallucination list for this crate
+    does_not_exist = re.search(r"## DOES NOT EXIST.*?\n(.*)", text, re.DOTALL)
+    hallucination_section = ""
+    if does_not_exist:
+        hall_pattern = rf"### {crate_title}\n(.*?)(?=### |\Z)"
+        hall_match = re.search(hall_pattern, does_not_exist.group(1), re.DOTALL)
+        if hall_match:
+            hallucination_section = hall_match.group(1).strip()
+
+    return api_section, hallucination_section
+
+
+def build_prompt(item: dict, crate_name: str, api_ref: str, hallucinations: str) -> str:
     """Build a sub-agent prompt for a single chunk."""
     category = item["_category"]
     cat_instruction = CATEGORY_INSTRUCTIONS[category].format(crate=crate_name)
+    sys_prompt = SYSTEM_PROMPT.format(crate=crate_name)
+    chunk_name = item.get("name", "") or "(unnamed)"
 
-    return f"""You are an expert Rust programmer with deep knowledge of the `{crate_name}` crate. Generate a single high-quality instruction-response pair from this code chunk.
+    return f"""Generate ONE high-quality {crate_name} training pair from this code chunk.
 
-**Task category**: {category}
+Category: {category}
+{cat_instruction}
 
-**Code chunk** (from `{item['source_file']}`):
+Source code ({item["source_file"]}, {item["type"]}: {chunk_name}):
 ```rust
-{item['code']}
+{item["code"]}
 ```
 
-**Category instructions**:
-- **{category}**: {cat_instruction}
+VERIFIED {crate_name} APIs (only use these):
+{api_ref}
 
-**Requirements**:
-- All Rust code MUST be syntactically valid and use current `{crate_name}` APIs
-- Include necessary `use` statements and imports
-- Code must be idiomatic Rust (proper error handling, ownership, lifetimes)
-- Do NOT hallucinate APIs that don't exist
-- Keep explanations technically precise
+DOES NOT EXIST (never use these):
+{hallucinations}
 
-**Output format**: Return ONLY valid JSON, no markdown fences, no extra text:
-{{"messages": [{{"role": "system", "content": "{SYSTEM_PROMPT.format(crate=crate_name)}"}}, {{"role": "user", "content": "<the instruction/question>"}}, {{"role": "assistant", "content": "<the response/solution>"}}], "category": "{category}", "crate": "{crate_name}", "source": {{"type": "{item['type']}", "name": "{item.get('name', '')}", "source_file": "{item['source_file']}"}}}}"""
+Hard rules:
+- Response must be COMPLETE working code with all `use` imports
+- No placeholders ("// implementation here", todo!(), "/* ... */")
+- Must directly address the question with {crate_name}-specific code
+- Response must differ from the input code (don't just echo it back)
+- At least 200 characters in the assistant response
+
+Output ONLY valid JSON (no markdown fences). Format:
+{{"messages": [
+  {{"role": "system", "content": "{sys_prompt}"}},
+  {{"role": "user", "content": "<question>"}},
+  {{"role": "assistant", "content": "<answer>"}}
+], "category": "{category}", "crate": "{crate_name}",
+"source": {{"type": "{item["type"]}",
+"name": "{item.get("name", "")}",
+"source_file": "{item["source_file"]}"}}}}"""
 
 
 def load_batch(crate_name: str, batch_num: int, base_dir: Path) -> list[dict]:
@@ -164,8 +205,9 @@ def main():
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=5)
     parser.add_argument("--validate", type=Path)
-    parser.add_argument("--base-dir", type=Path,
-                        default=Path(__file__).resolve().parent.parent.parent)
+    parser.add_argument(
+        "--base-dir", type=Path, default=Path(__file__).resolve().parent.parent.parent
+    )
     args = parser.parse_args()
 
     if args.validate:
@@ -188,13 +230,22 @@ def main():
         print(f"Categories: {dict(sorted(cats.items(), key=lambda x: -x[1]))}")
         return
 
+    # Load API reference
+    api_ref, hallucinations = load_api_reference(args.crate)
+    if not api_ref:
+        print(f"WARNING: No API reference found for {args.crate}")
+    if not hallucinations:
+        print(f"WARNING: No hallucination list found for {args.crate}")
+
     # Output prompts for the specified range
     subset = items[args.start : args.start + args.count]
     for i, item in enumerate(subset):
         idx = args.start + i
-        print(f"=== CHUNK {idx} | {item['_category']} | {item['type']} | "
-              f"{item.get('name', '(unnamed)')} | {item['source_file']} ===")
-        print(build_prompt(item, args.crate))
+        print(
+            f"=== CHUNK {idx} | {item['_category']} | {item['type']} | "
+            f"{item.get('name', '(unnamed)')} | {item['source_file']} ==="
+        )
+        print(build_prompt(item, args.crate, api_ref, hallucinations))
         print("=== END ===\n")
 
 

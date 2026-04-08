@@ -1,0 +1,344 @@
+"""LLM-based semantic evaluation for training data quality.
+
+Scores each training pair on 4 dimensions (1-10):
+  - correctness: Real APIs? Code compiles?
+  - relevance: Response addresses the question?
+  - completeness: Full code with imports, no placeholders?
+  - specificity: Uses crate-specific APIs, not generic Rust?
+
+Outputs judge prompts for Claude Code sub-agents (free, default mode).
+
+Usage:
+    # Output judge prompts for sub-agents (batched 3 per prompt)
+    uv run python scripts/evaluate/llm_judge.py --crate axum
+
+    # Score from collected sub-agent responses
+    uv run python scripts/evaluate/llm_judge.py --crate axum --score results/
+
+    # Custom threshold (default 7.0)
+    uv run python scripts/evaluate/llm_judge.py --crate axum --threshold 6.5
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+THRESHOLD_DEFAULT = 7.0
+ENTRIES_PER_JUDGE = 3  # batch size per sub-agent prompt
+
+SCORE_FIELDS = ["correctness", "relevance", "completeness", "specificity"]
+
+API_REFERENCE_PATH = Path(__file__).parent.parent / "generate" / "api_reference.md"
+
+
+# ── API reference parsing ──────────────────────────────────────────────────
+
+
+def load_hallucination_list(crate: str) -> str:
+    """Extract the 'DOES NOT EXIST' section for a specific crate from api_reference.md."""
+    text = API_REFERENCE_PATH.read_text()
+
+    # Find the DOES NOT EXIST section
+    does_not_exist_match = re.search(r"## DOES NOT EXIST.*?\n(.*)", text, re.DOTALL)
+    if not does_not_exist_match:
+        return "(no hallucination list found)"
+
+    section = does_not_exist_match.group(1)
+
+    # Find the crate-specific subsection
+    crate_title = crate.capitalize()
+    pattern = rf"### {crate_title}\n(.*?)(?=### |\Z)"
+    crate_match = re.search(pattern, section, re.DOTALL)
+    if not crate_match:
+        return f"(no hallucination list found for {crate})"
+
+    return crate_match.group(1).strip()
+
+
+# ── Judge prompt building ──────────────────────────────────────────────────
+
+
+def get_content(entry: dict, role: str) -> str:
+    for msg in entry.get("messages", []):
+        if msg.get("role") == role:
+            return msg.get("content", "")
+    return ""
+
+
+def build_judge_prompt(entries: list[dict], crate: str, hallucinations: str) -> str:
+    """Build a judge prompt for a batch of entries."""
+    entry_blocks = []
+    for i, entry in enumerate(entries):
+        user = get_content(entry, "user")[:500]
+        assistant = get_content(entry, "assistant")[:1000]
+        category = entry.get("category", "unknown")
+        entry_blocks.append(
+            f"--- ENTRY {i} ---\n"
+            f"CATEGORY: {category}\n"
+            f"USER: {user}\n"
+            f"ASSISTANT (first 1000 chars): {assistant}"
+        )
+
+    entries_text = "\n\n".join(entry_blocks)
+
+    return f"""Score these {crate} training pairs on 4 criteria (1-10 each).
+
+{entries_text}
+
+KNOWN FAKE APIs (score correctness=1 if any are used):
+{hallucinations}
+
+Score ranges:
+- 9-10: Production-quality, teaches something useful
+- 7-8: Good with minor issues
+- 5-6: Functional but has gaps
+- 3-4: Significant errors or hallucinated APIs
+- 1-2: Canned template, echo-back, or completely off-topic
+
+Criteria:
+- correctness: Real, valid {crate} APIs? Code would compile?
+- relevance: Response actually addresses the question asked? Not a generic template?
+- completeness: Full working code with imports? No "// implementation here" placeholders?
+- specificity: Uses {crate}-specific APIs, not generic Rust?
+
+Return a JSON array with one object per entry, in order:
+[{{"correctness":N,"relevance":N,"completeness":N,"specificity":N,
+"reject_reason":"reason or null"}}]"""
+
+
+# ── Score parsing ──────────────────────────────────────────────────────────
+
+
+def parse_judge_response(text: str, expected_count: int) -> list[dict | None]:
+    """Parse judge response into score dicts. Returns None for unparseable entries."""
+    # Try to find a JSON array
+    array_match = re.search(r"\[.*\]", text, re.DOTALL)
+    if array_match:
+        try:
+            scores = json.loads(array_match.group())
+            if isinstance(scores, list) and len(scores) == expected_count:
+                return [_validate_scores(s) for s in scores]
+        except json.JSONDecodeError:
+            pass
+
+    # Fallback: try to find individual JSON objects
+    objects = re.findall(r"\{[^{}]+\}", text)
+    results = []
+    for obj_str in objects[:expected_count]:
+        try:
+            obj = json.loads(obj_str)
+            results.append(_validate_scores(obj))
+        except json.JSONDecodeError:
+            results.append(None)
+
+    # Pad with None if not enough
+    while len(results) < expected_count:
+        results.append(None)
+
+    return results
+
+
+def _validate_scores(scores: dict) -> dict | None:
+    """Validate a score dict has all required fields with valid values."""
+    if not isinstance(scores, dict):
+        return None
+    for field in SCORE_FIELDS:
+        val = scores.get(field)
+        if not isinstance(val, (int, float)) or val < 1 or val > 10:
+            return None
+    return scores
+
+
+def score_passes(scores: dict, threshold: float) -> tuple[bool, float]:
+    """Check if scores pass the threshold. Returns (passed, average)."""
+    avg = sum(scores[f] for f in SCORE_FIELDS) / len(SCORE_FIELDS)
+    return avg >= threshold, avg
+
+
+# ── Main operations ────────────────────────────────────────────────────────
+
+
+def load_training_data(crate: str, base_dir: Path) -> list[dict]:
+    """Load training data for a crate."""
+    filepath = base_dir / "datasets" / crate / "processed" / "train.jsonl"
+    if not filepath.exists():
+        print(f"File not found: {filepath}")
+        return []
+    with open(filepath) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def output_judge_prompts(entries: list[dict], crate: str, hallucinations: str) -> None:
+    """Output judge prompts for Claude Code sub-agents."""
+    batches = []
+    for i in range(0, len(entries), ENTRIES_PER_JUDGE):
+        batch = entries[i : i + ENTRIES_PER_JUDGE]
+        batches.append(batch)
+
+    print(
+        f"Generated {len(batches)} judge prompts for {len(entries)} entries "
+        f"({ENTRIES_PER_JUDGE} entries per prompt)\n"
+    )
+
+    for i, batch in enumerate(batches):
+        prompt = build_judge_prompt(batch, crate, hallucinations)
+        entry_indices = list(range(i * ENTRIES_PER_JUDGE, i * ENTRIES_PER_JUDGE + len(batch)))
+        print(f"=== JUDGE PROMPT {i} | entries {entry_indices} ===")
+        print(prompt)
+        print("=== END ===\n")
+
+
+def score_from_results(
+    entries: list[dict],
+    results_dir: Path,
+    crate: str,
+    threshold: float,
+    base_dir: Path,
+) -> None:
+    """Score entries from collected judge results and write output files."""
+    # Load all result files
+    result_files = sorted(results_dir.glob("*.jsonl")) + sorted(results_dir.glob("*.json"))
+    if not result_files:
+        print(f"No result files found in {results_dir}")
+        return
+
+    all_scores: list[dict | None] = []
+    for rf in result_files:
+        with open(rf) as f:
+            text = f.read()
+        batch_size = min(ENTRIES_PER_JUDGE, len(entries) - len(all_scores))
+        parsed = parse_judge_response(text, batch_size)
+        all_scores.extend(parsed)
+
+    if len(all_scores) < len(entries):
+        print(f"Warning: got {len(all_scores)} scores for {len(entries)} entries")
+
+    # Process scores
+    accepted = []
+    rejected = []
+    failed_parse = 0
+    score_dist = {f: [] for f in SCORE_FIELDS}
+    rejection_reasons: dict[str, int] = {}
+
+    for i, entry in enumerate(entries):
+        if i >= len(all_scores) or all_scores[i] is None:
+            failed_parse += 1
+            rejected.append({"entry": entry, "line": i + 1, "reason": "parse_failure"})
+            continue
+
+        scores = all_scores[i]
+        passed, avg = score_passes(scores, threshold)
+
+        for f in SCORE_FIELDS:
+            score_dist[f].append(scores[f])
+
+        entry_with_scores = {**entry, "_scores": scores, "_avg": round(avg, 2)}
+
+        if passed:
+            accepted.append(entry_with_scores)
+        else:
+            reason = scores.get("reject_reason") or f"avg={avg:.1f}<{threshold}"
+            rejected.append(
+                {
+                    "entry": entry,
+                    "line": i + 1,
+                    "scores": scores,
+                    "avg": round(avg, 2),
+                    "reason": reason,
+                }
+            )
+            cat = reason.split(":")[0] if ":" in reason else reason[:50]
+            rejection_reasons[cat] = rejection_reasons.get(cat, 0) + 1
+
+    # Write outputs
+    output_dir = base_dir / "datasets" / crate / "processed"
+
+    judged_path = output_dir / f"{crate}_judged.jsonl"
+    with open(judged_path, "w") as f:
+        for entry in accepted:
+            f.write(json.dumps(entry) + "\n")
+        for item in rejected:
+            f.write(json.dumps({"_rejected": True, **item}) + "\n")
+
+    accepted_path = output_dir / f"{crate}_accepted.jsonl"
+    with open(accepted_path, "w") as f:
+        for entry in accepted:
+            # Strip internal score fields for clean output
+            clean = {k: v for k, v in entry.items() if not k.startswith("_")}
+            f.write(json.dumps(clean) + "\n")
+
+    # Report
+    report = {
+        "crate": crate,
+        "total": len(entries),
+        "accepted": len(accepted),
+        "rejected": len(rejected),
+        "failed_parse": failed_parse,
+        "pass_rate": f"{len(accepted) / max(len(entries), 1) * 100:.1f}%",
+        "threshold": threshold,
+        "score_averages": {f: round(sum(v) / max(len(v), 1), 2) for f, v in score_dist.items()},
+        "rejection_reasons": dict(sorted(rejection_reasons.items(), key=lambda x: -x[1])),
+    }
+
+    report_path = output_dir / "judging_report.json"
+    with open(report_path, "w") as f:
+        json.dump(report, f, indent=2)
+
+    # Print summary
+    print("=" * 60)
+    print(f"JUDGING REPORT — {crate.upper()}")
+    print("=" * 60)
+    print(f"Total entries:    {report['total']}")
+    print(f"Accepted:         {report['accepted']} ({report['pass_rate']})")
+    print(f"Rejected:         {report['rejected']}")
+    print(f"Failed parse:     {report['failed_parse']}")
+    print(f"Threshold:        {report['threshold']}")
+    print("\nScore averages:")
+    for f, avg in report["score_averages"].items():
+        print(f"  {f}: {avg}")
+    if report["rejection_reasons"]:
+        print("\nTop rejection reasons:")
+        for reason, count in list(report["rejection_reasons"].items())[:5]:
+            print(f"  {reason}: {count}")
+    print("\nOutputs:")
+    print(f"  Judged:   {judged_path}")
+    print(f"  Accepted: {accepted_path}")
+    print(f"  Report:   {report_path}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="LLM-based training data judge")
+    parser.add_argument("--crate", required=True, choices=["leptos", "axum", "rig"])
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=THRESHOLD_DEFAULT,
+        help=f"Rejection threshold (default {THRESHOLD_DEFAULT})",
+    )
+    parser.add_argument("--score", type=Path, help="Directory with judge result files to score")
+    parser.add_argument(
+        "--base-dir", type=Path, default=Path(__file__).resolve().parent.parent.parent
+    )
+    args = parser.parse_args()
+
+    hallucinations = load_hallucination_list(args.crate)
+    entries = load_training_data(args.crate, args.base_dir)
+
+    if not entries:
+        print("No entries to judge.")
+        return
+
+    print(f"Loaded {len(entries)} {args.crate} entries")
+    print(f"Hallucination list: {len(hallucinations.splitlines())} items\n")
+
+    if args.score:
+        score_from_results(entries, args.score, args.crate, args.threshold, args.base_dir)
+    else:
+        output_judge_prompts(entries, args.crate, hallucinations)
+
+
+if __name__ == "__main__":
+    main()

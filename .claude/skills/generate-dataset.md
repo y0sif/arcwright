@@ -1,125 +1,113 @@
 ---
-description: "Generate instruction-response pairs for Arcwright datasets using Claude Code sub-agents. This is the primary dataset generation method (free, no API costs)."
+description: "Generate high-quality instruction-response pairs for Arcwright datasets using Claude Code sub-agents with auto-eval quality gate."
 argument-hint: "Crate name and optional limit (e.g., 'leptos 50', 'axum', 'rig 100')"
 ---
 
 # Generate Dataset via Claude Code
 
-You are generating high-quality instruction-response pairs for the Arcwright project. This uses Claude Code sub-agents.
+Generate training data with automatic LLM-based quality evaluation.
 
 ## Input
 
 $ARGUMENTS should specify:
 - **Crate name** (required): `leptos`, `axum`, or `rig`
-- **Limit** (optional): Number of chunks to process (default: all)
+- **Limit** (optional): Number of chunks to process (default: 10 per batch)
 
 ## Prerequisites
 
-Before running, verify that chunks exist:
 1. Check if `datasets/{crate}/raw/chunks.jsonl` exists
-2. If not, tell the user to run collection and chunking first:
+2. Check if batches exist: `datasets/{crate}/raw/batches/batch_000.jsonl`
+3. If not, tell user to run:
    ```
    uv run python scripts/collect/clone_repos.py --crate {crate}
    uv run python scripts/collect/chunk_code.py --crate {crate}
+   uv run python scripts/generate/prepare_batches.py --crate {crate}
    ```
 
 ## CRITICAL: API Reference
 
-Before launching ANY sub-agent, read the API reference file:
-`scripts/generate/api_reference.md`
+Before launching ANY sub-agent, read `scripts/generate/api_reference.md`.
 
-This file contains:
-- **VERIFIED** API signatures for Axum, Leptos, and Rig
-- **HALLUCINATION LIST** — APIs that models commonly invent but DON'T EXIST
+The `build_prompt()` function in `scripts/generate/generate_batch.py` now automatically injects the API reference and hallucination blocklist into every prompt. Use it to generate prompts:
 
-You MUST include the relevant crate's API reference section in every sub-agent prompt.
-This is non-negotiable — without it, sub-agents WILL hallucinate fake APIs.
+```
+uv run python scripts/generate/generate_batch.py --crate {crate} --batch {N} --start {S} --count 10
+```
 
 ## Process
 
-1. **Read API reference**: Load `scripts/generate/api_reference.md` and extract the section for the target crate, including the "DOES NOT EXIST" section.
+### Phase 1: Generate (batches of 10)
 
-2. **Load chunks**: Read `datasets/{crate}/raw/chunks.jsonl` and parse each line as JSON
+1. **Get prompts**: Run `generate_batch.py --crate {crate} --batch 0 --start 0 --count 10`
+2. **Launch 5 sub-agents** (2 chunks each) with the generated prompts
+   - Use `haiku` model for sub-agents
+   - Each agent writes results to its own temp file (avoid concurrent write data loss)
+3. **Collect results**: Validate JSON with `generate_batch.py --validate`
+4. Write valid pairs to `datasets/{crate}/processed/train_v3/batch_{N}.jsonl`
 
-3. **Select chunks**: If a limit was specified, randomly sample that many chunks. Otherwise use all.
+### Phase 2: Auto-Eval (LLM Judge)
 
-4. **Generate in batches**: Launch sub-agents in parallel (batches of 3-5 agents at a time) where each agent:
-   - Receives one code chunk
-   - Receives the FULL API reference for the target crate
-   - Receives the "DOES NOT EXIST" hallucination list
-   - Is assigned a random task category (weighted: code_generation 35%, code_explanation 18%, api_usage 15%, bug_detection 12%, test_generation 10%, refactoring 10%)
-   - Generates a high-quality instruction-response pair following the category template
-   - Returns the result in ChatML JSON format
+After each batch of 10 entries:
 
-5. **Write output**: Each sub-agent writes to its own file: `datasets/{crate}/processed/train_v3_{batch}_{range}.jsonl`
-   - Do NOT have multiple agents write to the same file (causes data loss from concurrent writes)
+1. **Generate judge prompts**: Run `scripts/evaluate/llm_judge.py --crate {crate}` (reads from the batch output)
+   - Or build judge prompts manually using the judge prompt template from `llm_judge.py`
+   - Batches 3 entries per judge prompt
+2. **Launch judge sub-agents** (3-4 agents, 3 entries each)
+   - Judge scores on: correctness, relevance, completeness, specificity (1-10 each)
+   - Judge returns JSON array of score objects
+3. **Threshold**: Average score >= 7.0 to pass
+4. **Report**: Print "X/10 passed, Y/10 rejected"
 
-6. **Merge & validate**: After all agents complete, merge files and run quality_filter.py
+### Phase 3: First-Batch Checkpoint
 
-## Sub-Agent Prompt Template
+After the FIRST batch of 10:
+1. Show user 3 random accepted entries with their scores
+2. Show pass rate and score distribution
+3. **PAUSE** — ask user to confirm before continuing
+4. If pass rate < 50%, stop and investigate prompt issues
 
-For each chunk, send this to a sub-agent:
+### Phase 4: Scale Up
 
----
+After user confirms first batch quality:
+1. Continue generating in batches of 10
+2. Track running totals: accepted / rejected / total
+3. **Alert if any batch has >50% rejection rate** — stop and show examples
+4. After reaching target count, run final dedup:
+   ```
+   uv run python scripts/evaluate/quality_filter.py --crate {crate} --input datasets/{crate}/processed/train_v3/
+   ```
 
-You are an expert Rust programmer generating training data for a fine-tuned code model. Generate ONE high-quality instruction-response pair from the code chunk below.
+## Sub-Agent Prompt
 
-**Target crate**: {crate}
-**Task category**: {category}
+The prompts are generated by `generate_batch.py` which now includes:
+- Full API reference for the target crate
+- Hallucination blocklist ("DOES NOT EXIST" section)
+- Lean, focused instructions per category
+- Hard rules: complete code, no placeholders, must differ from input
 
-**Code chunk** (from `{source_file}`):
-```rust
-{code}
-```
+Do NOT manually write sub-agent prompts. Always use `generate_batch.py` to ensure API reference is included.
 
-**VERIFIED API REFERENCE — Only use these APIs:**
-{api_reference_for_crate}
+## Output
 
-**NEVER USE THESE (common hallucinations):**
-{hallucination_list_for_crate}
+Each batch writes to: `datasets/{crate}/processed/train_v3/batch_{N}.jsonl`
 
-**Category instructions**:
+After all batches complete and pass quality gate:
+1. Merge all batch files into `datasets/{crate}/processed/train.jsonl`
+2. Run `quality_filter.py` for final dedup
+3. Spot-check 20 random entries from the merged file
 
-- **code_generation**: Create a realistic coding task that requires understanding this code. Provide a COMPLETE, working Rust solution with all imports.
-- **code_explanation**: Ask a question about how this code works. Provide a clear, detailed explanation of the patterns and APIs used.
-- **bug_detection**: Create a subtly buggy version of similar code. Ask to find and fix the bug. Provide the fix with explanation. The bug must involve a REAL API misuse, not a made-up one.
-- **test_generation**: Ask to write tests for this type of functionality. Provide complete test code with `#[test]` functions and `assert!` / `assert_eq!` macros.
-- **refactoring**: Present a slightly messy version of similar code. Ask to refactor it. Provide the clean, idiomatic version.
-- **api_usage**: Ask a practical "How do I..." question about the `{crate}` APIs shown. Provide a complete working example.
+## Quality Rules (NON-NEGOTIABLE)
 
-**Hard rules**:
-- ONLY use APIs from the verified reference above
-- NEVER invent function names, types, or methods not in the reference
-- Include all necessary `use` statements
-- Response must be COMPLETE — no placeholders like "implementation here..."
-- Response must be at least 200 characters
-- If you're unsure about an API, describe the pattern conceptually rather than writing incorrect code
-
-**Output format**: Return ONLY valid JSON, no markdown fences, no extra text:
-```
-{
-  "messages": [
-    {"role": "system", "content": "You are an expert Rust programmer specializing in the {crate} crate and modern Rust development patterns."},
-    {"role": "user", "content": "<the instruction/question>"},
-    {"role": "assistant", "content": "<the response/solution>"}
-  ],
-  "category": "{category}",
-  "crate": "{crate}",
-  "source": {"type": "{chunk_type}", "name": "{chunk_name}", "source_file": "{source_file}"}
-}
-```
-
----
-
-## Output Format
-
-Each line in the output JSONL file is a JSON object with the structure above.
+- Every entry must pass LLM judge with avg >= 7.0
+- First batch must be manually approved before scaling
+- If >50% rejection rate in any batch, stop immediately
+- Spot-check 20+ entries per crate after generation
+- If >5% of spot-checked entries are bad, reject the entire batch
 
 ## Important Notes
 
-- Launch sub-agents in parallel batches of 3-5 for efficiency
-- If a sub-agent returns invalid JSON or empty results, skip it and move on
-- Use `haiku` model for sub-agents — the detailed API reference compensates for its smaller knowledge
-- Each agent writes to its OWN file to avoid concurrent write data loss
-- After generation, spot-check 20+ random entries for hallucinated APIs before merging into train.jsonl
-- Track progress and report completion percentage
+- Use `haiku` model for generation sub-agents
+- Each agent writes to its OWN file (prevents data loss from concurrent writes)
+- Launch sub-agents in parallel batches of 5 for efficiency
+- Track progress: show batch N/total, accepted/rejected counts
+- Output directory is `train_v3/` — do NOT overwrite existing `train.jsonl` until quality is confirmed
