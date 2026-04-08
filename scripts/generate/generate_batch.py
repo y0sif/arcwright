@@ -93,14 +93,13 @@ def build_prompt(item: dict, crate_name: str, api_ref: str, hallucinations: str)
     category = item["_category"]
     cat_instruction = CATEGORY_INSTRUCTIONS[category].format(crate=crate_name)
     sys_prompt = SYSTEM_PROMPT.format(crate=crate_name)
-    chunk_name = item.get("name", "") or "(unnamed)"
-
-    return f"""Generate ONE high-quality {crate_name} training pair from this code chunk.
+    return f"""Generate ONE high-quality {crate_name} training pair INSPIRED BY this code chunk.
+Focus on the {crate_name} APIs and patterns shown, not the specific function name.
 
 Category: {category}
 {cat_instruction}
 
-Source code ({item["source_file"]}, {item["type"]}: {chunk_name}):
+Source code ({item["source_file"]}):
 ```rust
 {item["code"]}
 ```
