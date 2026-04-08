@@ -34,21 +34,30 @@ Data Pipeline:  Collect -> Chunk -> Generate -> Validate/Dedup -> Train -> Evalu
 3. `scripts/evaluate/` - Validation (`validate_dataset.py`) and dedup (`quality_filter.py`)
 
 ### Current Dataset Status
-- Leptos: 2,034 validated pairs (v1, high quality)
-- Axum: 1,153 validated pairs (v1 715 + v2 438, **v2 needs cleaning**)
-- Rig: 1,527 validated pairs (v1 776 + v2 751, **v2 needs cleaning**)
-- **Total: 4,714 pairs** — v2 data has quality issues, see below
-- Combined files: `datasets/combined_train.jsonl` (4,242) + `combined_test.jsonl` (472)
+- Leptos: 2,034 validated pairs (v1, high quality ~95%)
+- Axum: 54 validated (v1 LLM-judged) + ~17 v3 generated = ~71 pairs
+- Rig: ~20 v3 generated pairs (v1/v2 data was nuked — unsalvageable)
+- **Total: ~2,125 pairs** — small but clean, ready for scaling
+- v3 data in `datasets/{crate}/processed/train_v3/`
 
 ### Training History
 - **v1**: Gemma 4 E4B, QLoRA, 2 epochs, 3,525 pairs → scored 3.05/10
 - **v2**: Gemma 4 E4B, QLoRA r=32, 4 epochs, 4,714 pairs → scored 2.40/10 (REGRESSED)
 - v2 regression caused by bad training data from Haiku sub-agents (see Data Quality Rules)
+- **v3 cleaning**: All v1/v2 axum+rig data cleaned via regex + LLM judge. Only high-quality entries kept.
+
+### v3 Generation Pipeline (validated, ready to scale)
+- `generate_batch.py` builds prompts with API reference + hallucination blocklist
+- `llm_judge.py` auto-evaluates on 4 dimensions (correctness, relevance, completeness, specificity)
+- **Pass rates**: Axum ~90%, Rig ~90-100% (with filtered chunks from examples/tool/)
+- Rig chunks filtered to `examples/` and `tool/` source files (internal provider code causes hallucinations)
+- Use `/generate-dataset` skill to run the pipeline
+- Target: ~800 entries per crate for balanced ~2,400 total
 
 ### Next Steps
-- Clean v2 data (remove hallucinated entries, placeholders, generic filler)
-- Retrain with clean data using the v2 notebook hyperparams
-- See `docs/v2-plan.md` for full plan
+- Scale v3 generation to ~800/crate using the validated pipeline
+- Retrain with clean data
+- See `docs/v2-plan.md` for background
 
 ### Datasets
 - `datasets/leptos/` - Leptos framework
