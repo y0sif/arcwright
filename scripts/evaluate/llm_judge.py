@@ -37,25 +37,35 @@ API_REFERENCE_PATH = Path(__file__).parent.parent / "generate" / "api_reference.
 # ── API reference parsing ──────────────────────────────────────────────────
 
 
-def load_hallucination_list(crate: str) -> str:
-    """Extract the 'DOES NOT EXIST' section for a specific crate from api_reference.md."""
+def load_api_reference(crate: str) -> tuple[str, str]:
+    """Load the verified API reference and hallucination list for a crate.
+
+    Returns (verified_apis, hallucination_list).
+    """
     text = API_REFERENCE_PATH.read_text()
+    crate_title = {"axum": "Axum", "leptos": "Leptos", "rig": "Rig"}[crate]
 
-    # Find the DOES NOT EXIST section
-    does_not_exist_match = re.search(r"## DOES NOT EXIST.*?\n(.*)", text, re.DOTALL)
-    if not does_not_exist_match:
-        return "(no hallucination list found)"
+    # Extract the verified API section
+    api_pattern = rf"## {crate_title}.*?\n(.*?)(?=\n## |\Z)"
+    api_match = re.search(api_pattern, text, re.DOTALL)
+    verified = api_match.group(1).strip() if api_match else ""
 
-    section = does_not_exist_match.group(1)
+    # Extract the hallucination list
+    hallucination = ""
+    does_not_exist = re.search(r"## DOES NOT EXIST.*?\n(.*)", text, re.DOTALL)
+    if does_not_exist:
+        hall_pattern = rf"### {crate_title}\n(.*?)(?=### |\Z)"
+        hall_match = re.search(hall_pattern, does_not_exist.group(1), re.DOTALL)
+        if hall_match:
+            hallucination = hall_match.group(1).strip()
 
-    # Find the crate-specific subsection
-    crate_title = crate.capitalize()
-    pattern = rf"### {crate_title}\n(.*?)(?=### |\Z)"
-    crate_match = re.search(pattern, section, re.DOTALL)
-    if not crate_match:
-        return f"(no hallucination list found for {crate})"
+    return verified, hallucination
 
-    return crate_match.group(1).strip()
+
+def load_hallucination_list(crate: str) -> str:
+    """Legacy wrapper — returns just the hallucination list."""
+    _, hallucinations = load_api_reference(crate)
+    return hallucinations
 
 
 # ── Judge prompt building ──────────────────────────────────────────────────
@@ -68,18 +78,17 @@ def get_content(entry: dict, role: str) -> str:
     return ""
 
 
-def build_judge_prompt(entries: list[dict], crate: str, hallucinations: str) -> str:
+def build_judge_prompt(
+    entries: list[dict], crate: str, verified_apis: str, hallucinations: str
+) -> str:
     """Build a judge prompt for a batch of entries."""
     entry_blocks = []
     for i, entry in enumerate(entries):
         user = get_content(entry, "user")[:500]
-        assistant = get_content(entry, "assistant")[:1000]
+        assistant = get_content(entry, "assistant")[:2500]
         category = entry.get("category", "unknown")
         entry_blocks.append(
-            f"--- ENTRY {i} ---\n"
-            f"CATEGORY: {category}\n"
-            f"USER: {user}\n"
-            f"ASSISTANT (first 1000 chars): {assistant}"
+            f"--- ENTRY {i} ---\nCATEGORY: {category}\nUSER: {user}\nASSISTANT: {assistant}"
         )
 
     entries_text = "\n\n".join(entry_blocks)
@@ -87,6 +96,9 @@ def build_judge_prompt(entries: list[dict], crate: str, hallucinations: str) -> 
     return f"""Score these {crate} training pairs on 4 criteria (1-10 each).
 
 {entries_text}
+
+VERIFIED {crate} APIs (these ARE real — do not penalize their use):
+{verified_apis}
 
 KNOWN FAKE APIs (score correctness=1 if any are used):
 {hallucinations}
@@ -99,7 +111,7 @@ Score ranges:
 - 1-2: Canned template, echo-back, or completely off-topic
 
 Criteria:
-- correctness: Real, valid {crate} APIs? Code would compile?
+- correctness: Real, valid {crate} APIs? Check against VERIFIED list above. Code would compile?
 - relevance: Response actually addresses the question asked? Not a generic template?
 - completeness: Full working code with imports? No "// implementation here" placeholders?
 - specificity: Uses {crate}-specific APIs, not generic Rust?
@@ -171,7 +183,9 @@ def load_training_data(crate: str, base_dir: Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def output_judge_prompts(entries: list[dict], crate: str, hallucinations: str) -> None:
+def output_judge_prompts(
+    entries: list[dict], crate: str, verified_apis: str, hallucinations: str
+) -> None:
     """Output judge prompts for Claude Code sub-agents."""
     batches = []
     for i in range(0, len(entries), ENTRIES_PER_JUDGE):
@@ -184,7 +198,7 @@ def output_judge_prompts(entries: list[dict], crate: str, hallucinations: str) -
     )
 
     for i, batch in enumerate(batches):
-        prompt = build_judge_prompt(batch, crate, hallucinations)
+        prompt = build_judge_prompt(batch, crate, verified_apis, hallucinations)
         entry_indices = list(range(i * ENTRIES_PER_JUDGE, i * ENTRIES_PER_JUDGE + len(batch)))
         print(f"=== JUDGE PROMPT {i} | entries {entry_indices} ===")
         print(prompt)
@@ -324,7 +338,7 @@ def main():
     )
     args = parser.parse_args()
 
-    hallucinations = load_hallucination_list(args.crate)
+    verified_apis, hallucinations = load_api_reference(args.crate)
     entries = load_training_data(args.crate, args.base_dir)
 
     if not entries:
@@ -332,12 +346,13 @@ def main():
         return
 
     print(f"Loaded {len(entries)} {args.crate} entries")
+    print(f"Verified APIs: {len(verified_apis.splitlines())} lines")
     print(f"Hallucination list: {len(hallucinations.splitlines())} items\n")
 
     if args.score:
         score_from_results(entries, args.score, args.crate, args.threshold, args.base_dir)
     else:
-        output_judge_prompts(entries, args.crate, hallucinations)
+        output_judge_prompts(entries, args.crate, verified_apis, hallucinations)
 
 
 if __name__ == "__main__":
