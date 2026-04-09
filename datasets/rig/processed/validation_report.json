@@ -1,18 +1,18 @@
 {
   "crate": "rig",
-  "original_count": 2260,
+  "original_count": 718,
   "quality_filtered": {
-    "total": 21,
-    "assistant_too_short": 7,
-    "user_too_short": 0,
+    "total": 19,
+    "assistant_too_short": 0,
+    "user_too_short": 2,
     "no_rust_keywords": 0,
-    "bug_detection_no_bug_fix": 14,
-    "test_generation_no_assert": 0
+    "bug_detection_no_bug_fix": 11,
+    "test_generation_no_assert": 6
   },
   "duplicates_removed": {
-    "total": 712,
-    "exact": 165,
-    "near": 547
+    "total": 2,
+    "exact": 2,
+    "near": 0
   },
-  "final_count": 1527
+  "final_count": 697
 }

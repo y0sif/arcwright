@@ -1,18 +1,18 @@
 {
   "crate": "axum",
-  "original_count": 1678,
+  "original_count": 805,
   "quality_filtered": {
-    "total": 143,
-    "assistant_too_short": 59,
-    "user_too_short": 35,
+    "total": 30,
+    "assistant_too_short": 0,
+    "user_too_short": 15,
     "no_rust_keywords": 0,
-    "bug_detection_no_bug_fix": 32,
-    "test_generation_no_assert": 17
+    "bug_detection_no_bug_fix": 11,
+    "test_generation_no_assert": 4
   },
   "duplicates_removed": {
-    "total": 382,
-    "exact": 170,
-    "near": 212
+    "total": 34,
+    "exact": 9,
+    "near": 25
   },
-  "final_count": 1153
+  "final_count": 741
 }

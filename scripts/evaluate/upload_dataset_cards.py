@@ -31,7 +31,7 @@ DATASETS = {
     },
     "axum": {
         "repo": "y0sif/Arcwright-Axum",
-        "pairs": 715,
+        "pairs": 741,
         "crate_url": "https://github.com/tokio-rs/axum",
         "description": "Axum is a web application framework built on top of Tokio and Tower, focused on ergonomics and modularity.",
         "focus": "HTTP routing, middleware, extractors (Path, Query, Json, State), error handling, tower layers, and WebSocket support",
@@ -39,7 +39,7 @@ DATASETS = {
     },
     "rig": {
         "repo": "y0sif/Arcwright-Rig",
-        "pairs": 776,
+        "pairs": 697,
         "crate_url": "https://github.com/0xPlaygrounds/rig",
         "description": "Rig is a Rust library for building LLM-powered applications with support for multiple providers, tool use, embeddings, and RAG pipelines.",
         "focus": "AI agents, tool use / function calling, embeddings, vector stores, RAG pipelines, and multi-provider support (OpenAI, Anthropic)",
@@ -48,9 +48,9 @@ DATASETS = {
 }
 
 CATEGORIES = {
-    "leptos": {"code_generation": 709, "code_explanation": 364, "api_usage": 320, "bug_detection": 232, "refactoring": 211, "test_generation": 198},
-    "axum": {"code_generation": 142, "code_explanation": 174, "api_usage": 112, "bug_detection": 90, "refactoring": 101, "test_generation": 96},
-    "rig": {"code_generation": 245, "code_explanation": 174, "api_usage": 109, "bug_detection": 56, "refactoring": 96, "test_generation": 96},
+    "leptos": {"code_generation": 711, "code_explanation": 364, "api_usage": 320, "bug_detection": 242, "refactoring": 211, "test_generation": 198},
+    "axum": {"code_generation": 233, "code_explanation": 141, "api_usage": 138, "bug_detection": 72, "refactoring": 83, "test_generation": 74},
+    "rig": {"code_generation": 236, "code_explanation": 113, "api_usage": 113, "bug_detection": 77, "refactoring": 95, "test_generation": 63},
 }
 
 
@@ -124,9 +124,9 @@ This dataset is one of three crate-specific datasets used to train [Arcwright-E4
 
 | Dataset | Crate | Pairs |
 |---------|-------|-------|
-| **[Arcwright-Leptos](https://huggingface.co/datasets/y0sif/Arcwright-Leptos)** | Leptos | 2,034 |
-| **[Arcwright-Axum](https://huggingface.co/datasets/y0sif/Arcwright-Axum)** | Axum | 715 |
-| **[Arcwright-Rig](https://huggingface.co/datasets/y0sif/Arcwright-Rig)** | Rig | 776 |
+| **[Arcwright-Leptos](https://huggingface.co/datasets/y0sif/Arcwright-Leptos)** | Leptos | 2,046 |
+| **[Arcwright-Axum](https://huggingface.co/datasets/y0sif/Arcwright-Axum)** | Axum | 741 |
+| **[Arcwright-Rig](https://huggingface.co/datasets/y0sif/Arcwright-Rig)** | Rig | 697 |
 
 ## Source
 
