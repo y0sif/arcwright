@@ -1,0 +1,17 @@
+{
+  "crate": "rig",
+  "total": 718,
+  "checked": 613,
+  "passed": 43,
+  "failed": 570,
+  "skipped_no_code": 105,
+  "compile_rate": "7.0%",
+  "error_categories": {
+    "other": 234,
+    "type_not_found": 191,
+    "unresolved_import": 121,
+    "syntax_error": 3,
+    "missing_trait_impl": 12,
+    "method_not_found": 9
+  }
+}

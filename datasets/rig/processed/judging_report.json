@@ -1,0 +1,21 @@
+{
+  "crate": "rig",
+  "total": 30,
+  "accepted": 10,
+  "rejected": 20,
+  "failed_parse": 15,
+  "pass_rate": "33.3%",
+  "threshold": 7.0,
+  "score_averages": {
+    "correctness": 6.67,
+    "relevance": 8.53,
+    "completeness": 8.2,
+    "specificity": 8.33
+  },
+  "rejection_reasons": {
+    "hallucinated APIs": 2,
+    "teaches non-existent APIs": 1,
+    "hallucinated API": 1,
+    "explains hallucinated pipeline/conditional routing": 1
+  }
+}

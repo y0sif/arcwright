@@ -1,0 +1,18 @@
+{
+  "crate": "axum",
+  "total": 741,
+  "checked": 638,
+  "passed": 317,
+  "failed": 321,
+  "skipped_no_code": 103,
+  "compile_rate": "49.7%",
+  "error_categories": {
+    "syntax_error": 33,
+    "type_not_found": 59,
+    "other": 124,
+    "unresolved_import": 74,
+    "type_mismatch": 17,
+    "missing_trait_impl": 8,
+    "method_not_found": 6
+  }
+}

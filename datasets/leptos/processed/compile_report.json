@@ -1,0 +1,18 @@
+{
+  "crate": "leptos",
+  "total": 2034,
+  "checked": 1941,
+  "passed": 335,
+  "failed": 1606,
+  "skipped_no_code": 93,
+  "compile_rate": "17.3%",
+  "error_categories": {
+    "unresolved_import": 601,
+    "other": 525,
+    "type_not_found": 259,
+    "syntax_error": 212,
+    "method_not_found": 5,
+    "type_mismatch": 3,
+    "missing_trait_impl": 1
+  }
+}

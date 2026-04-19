@@ -48,3 +48,7 @@ docs/
 
 # HuggingFace cache
 .cache/
+
+# Claude Code machine-local state
+.claude/projects/
+.claude/scheduled_tasks.lock
