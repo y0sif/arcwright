@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 7,
+    "completeness": 9,
+    "idiomatic": 7,
+    "crate_knowledge": 7,
+    "explanation": 9,
+    "justification": "Uses create_signal (deprecated in 0.7+ but still functional) instead of the preferred signal(). All APIs are real and the code would compile. Excellent explanation of update vs set, fine-grained reactivity, and move semantics."
+  },
+  "leptos_02": {
+    "correctness": 8,
+    "completeness": 8,
+    "idiomatic": 7,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Accurately explains server function mechanics including code splitting, serialization requirements, and the HTTP boundary. Uses #[server] macro correctly. Uses deprecated create_resource instead of Resource::new but the explanation of the pattern is excellent. Response truncated at the end (summary table cut off)."
+  },
+  "leptos_03": {
+    "correctness": 8,
+    "completeness": 8,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Correctly uses a closure-based derived signal instead of hallucinating create_derived_signal. Demonstrates the idiomatic pattern with For component and proper signal tracking. Uses deprecated create_signal but the core approach is correct and well-explained."
+  },
+  "leptos_04": {
+    "correctness": 5,
+    "completeness": 7,
+    "idiomatic": 7,
+    "crate_knowledge": 7,
+    "explanation": 7,
+    "justification": "Has HTML syntax errors (</</button> appearing twice) that would prevent compilation. Uses deprecated create_resource and create_signal. Uses ServerFnError for a non-server function which is architecturally odd. The Suspense+ErrorBoundary pattern is correct conceptually but the code has compile-blocking typos."
+  },
+  "leptos_05": {
+    "correctness": 8,
+    "completeness": 8,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "Correctly identifies that create_signal returns a tuple (ReadSignal, WriteSignal) and the original code incorrectly treats it as a single value. Good explanation of the reactive closure pattern. Uses deprecated create_signal in the fix but the core diagnosis and correction are accurate."
+  },
+  "axum_01": {
+    "correctness": 6,
+    "completeness": 8,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "All Axum APIs are correct (Router, routing::post, Json extractor, IntoResponse, StatusCode tuples). Has a typo 'AppeError' instead of 'AppError' that would prevent compilation. Good architectural patterns with separate input/output DTOs and custom error types."
+  },
+  "axum_02": {
+    "correctness": 8,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Excellent use of tower-http TraceLayer with custom span configuration. All APIs are correct and the code demonstrates deep knowledge of the tracing ecosystem integration with Axum. Explains the span-based logging model well and correctly notes when to use tower-http vs from_fn."
+  },
+  "axum_03": {
+    "correctness": 8,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Correctly demonstrates State extractor, with_state, and the AppState pattern. All Axum APIs are real. Excellent advice about wrapping dependencies in a struct rather than passing raw pool. The Clone requirement explanation is accurate and educational."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 10,
+    "justification": "Outstanding explanation of the extractor pattern, correctly distinguishing FromRequest vs FromRequestParts. The ordering rule explanation is precise and accurate. All API names are correct. The summary table is a nice touch. Response truncated at the end but covers the essential content."
+  },
+  "axum_05": {
+    "correctness": 6,
+    "completeness": 7,
+    "idiomatic": 7,
+    "crate_knowledge": 7,
+    "explanation": 7,
+    "justification": "Correct use of FromRequestParts for custom JWT extractor. Has typo '#[async__trait]' (double underscore). Uses DecodingKey for token encoding (should be EncodingKey) which is a logic error. The overall pattern of implementing FromRequestParts for auth is correct and idiomatic."
+  },
+  "rig_01": {
+    "correctness": 4,
+    "completeness": 4,
+    "idiomatic": 5,
+    "crate_knowledge": 4,
+    "explanation": 7,
+    "justification": "Uses correct openai::Client and client.agent().preamble() pattern, but has garbled text 'lanz_agent()' instead of .build(). Uses Client::new() instead of the documented Client::from_env(). Imports rig::agent::Agent which may not be the real import path. The conceptual explanation is decent but the code is broken."
+  },
+  "rig_02": {
+    "correctness": 2,
+    "completeness": 5,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 6,
+    "justification": "Completely wrong tool registration API. Uses .tool('name', 'desc', function) which does not exist in Rig. The real API requires implementing the Tool trait manually with NAME, definition(), and call() methods. The derive macro syntax is also broken (#[derive\\Serialize...]). Conceptual explanation of tool calling flow is reasonable but the code is unusable."
+  },
+  "rig_03": {
+    "correctness": 2,
+    "completeness": 5,
+    "idiomatic": 3,
+    "crate_knowledge": 1,
+    "explanation": 6,
+    "justification": "Almost entirely hallucinated APIs. Uses VectorStore::new(), vector_store.insert(), vector_store.search(), and embedding_model.embed() - none of which match the real Rig API. Real API uses EmbeddingsBuilder, InMemoryVectorStore::from_documents(), store.index(), and index.top_n(). Demonstrates zero knowledge of Rig's actual vector store API."
+  },
+  "rig_04": {
+    "correctness": 1,
+    "completeness": 5,
+    "idiomatic": 3,
+    "crate_knowledge": 1,
+    "explanation": 6,
+    "justification": "Massively hallucinated. Uses Agent::builder(), .with_vector_store(), .with_prompt(), vector_store.add_document() - ALL fake APIs. The real RAG pattern uses client.agent('model').dynamic_context(n, index).build(). Also uses OpenAICompletionModel::new() and OpenAIEmbeddingModel::new() which don't exist. The conceptual RAG explanation is reasonable but every code example is fabricated."
+  },
+  "rig_05": {
+    "correctness": 3,
+    "completeness": 6,
+    "idiomatic": 4,
+    "crate_knowledge": 2,
+    "explanation": 6,
+    "justification": "Uses anthropic::Client::from_api_key() which doesn't match the real API (should use ClientBuilder pattern). Uses client.completion_model() and client.agent(&model) which are hallucinated - the real API is client.agent('model_name').preamble().build(). Gets the general concept of provider swapping right but the specific APIs are wrong."
+  }
+}

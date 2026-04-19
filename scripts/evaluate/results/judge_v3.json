@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "The response is JavaScript/Svelte code, not Rust or Leptos. It imports from '@sveltejs/svelte' and uses arrow functions, const declarations, and JSX-like syntax. Complete framework confusion — zero Leptos knowledge demonstrated. The explanation section describes reactive concepts generically but attributes them to the wrong framework."
+  },
+  "leptos_02": {
+    "correctness": 2,
+    "completeness": 1,
+    "idiomatic": 2,
+    "crate_knowledge": 3,
+    "explanation": 3,
+    "justification": "The opening explanation of #[server] is directionally correct, and the function signature with #[server(GetUser)] and Result<_, ServerFnError> is close to real API. However, the code degenerates into an infinite repetition loop of .map_err() calls — classic generation collapse. ServerFnError::Database, ::Json, ::Internal are hallucinated variants. Completely unusable as code."
+  },
+  "leptos_03": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "Uses hallucinated import reactive_listview::{ReactiveList, ReactiveItem}. create_memo is called with wrong signature. Uses 'const' instead of 'let'. Invents create_() as an API. HTML is not wrapped in view! macro. The explanation mentions create_memo correctly in concept but the code is completely non-functional and demonstrates very shallow crate knowledge."
+  },
+  "leptos_04": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 3,
+    "explanation": 3,
+    "justification": "Has some correct elements: #[server(GetUser)] syntax is close, create_resource with signal+fetcher pattern is conceptually right, and Suspense usage is attempted. But hallucinated APIs abound: RouteData<{}>, is_loading(), is_error(), is_loaded() functions don't exist. Return type TypedView<Resource<User>> is fabricated. Nested #[server] functions are wrong. Multiple syntax errors would prevent compilation."
+  },
+  "leptos_05": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "The model fails to identify the actual bug: create_signal returns a tuple (ReadSignal, WriteSignal), so 'let count = create_signal(0)' cannot call both .get() and .set() on the same binding. The model incorrectly claims the code is 'perfectly fine.' It also wrongly states that .update() doesn't exist on signals (it does via SignalUpdate). The explanation is structured but factually wrong on the core question."
+  },
+  "axum_01": {
+    "correctness": 1,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "Multiple hallucinated APIs: axum::state::AppState, axum::web::{Json, JsonBody}, #[axum::state()] macro, axum::ExtState, axum::network::TcpListener. Uses outdated axum::Server::bind pattern. The conceptual structure (state + JSON extractor + handler returning tuple) is correct, but nearly every import path and macro is wrong. Would not compile."
+  },
+  "axum_02": {
+    "correctness": 3,
+    "completeness": 4,
+    "idiomatic": 3,
+    "crate_knowledge": 4,
+    "explanation": 5,
+    "justification": "Best axum response of the set. Core middleware pattern with middleware::from_fn, Next, and request timing is correct. Uses axum::serve(listener, app) which is the modern pattern. However, middleware function signature is wrong (takes State as separate param), #[axum::routing::get('/users')] attribute macro is fabricated, and tower::elapsed::ElapsedLayer doesn't exist. The explanation of middleware concepts is genuinely useful."
+  },
+  "axum_03": {
+    "correctness": 4,
+    "completeness": 5,
+    "idiomatic": 4,
+    "crate_knowledge": 5,
+    "explanation": 5,
+    "justification": "The strongest axum response. State<AppState>, Router::new(), .route(), .with_state(), extract::{State, Json}, IntoResponse are all real APIs used correctly. The explanation of State<T>, .with_state(), and automatic cloning is accurate. Deductions for hallucinated #[axum::routing::get('/users')] attribute macros on handlers and .post() chaining on get(). Would need minor fixes to compile."
+  },
+  "axum_04": {
+    "correctness": 4,
+    "completeness": 4,
+    "idiomatic": 4,
+    "crate_knowledge": 5,
+    "explanation": 6,
+    "justification": "Excellent conceptual explanation of the extractor pattern — correctly explains FromRequestParts vs FromRequest, body-extractor-last rule, and extractor ordering. This is genuinely educational content. Code has issues: #[put('/items/:id')] attribute macro doesn't exist, ValidatedQuery is fabricated, and custom extractor destructuring is wrong. But the explanation quality is the best in the entire eval set."
+  },
+  "axum_05": {
+    "correctness": 2,
+    "completeness": 2,
+    "idiomatic": 2,
+    "crate_knowledge": 3,
+    "explanation": 2,
+    "justification": "Attempts a custom FromRequestParts implementation which is the correct approach for JWT extraction. However, the impl syntax is completely wrong with parentheses around the trait, duplicate type declarations, and fabricated associated types (Payload, State). Degenerates into infinite repetition of axum::middleware::util::State — another generation collapse. The concept is right but execution is broken."
+  },
+  "rig_01": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 5,
+    "justification": "All module paths are hallucinated: rig::agent::Agent, rig::client::Client::from_environment(). Real API is rig::providers::openai::Client::from_env(). Uses .name() and .description() on agent builder which don't exist (should use .preamble()). .prompt() without .await. The explanation is well-structured and educational in tone, but teaches the wrong API. Chat section with .send() is fabricated."
+  },
+  "rig_02": {
+    "correctness": 1,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 4,
+    "justification": "The Tool trait implementation is completely wrong — uses fn name(), fn description(), fn parameters(), fn run() instead of the real const NAME, async fn definition(), async fn call() with associated types Args/Output/Error. Uses Agent::builder() which doesn't exist (should be client.agent()). DanceMath imported from rig::tool is fabricated. Demonstrates no knowledge of the actual Rig Tool trait API."
+  },
+  "rig_03": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 5,
+    "justification": "Every Rig API is wrong: rig::integrations::openai::OpenAi (should be rig::providers::openai), OpenAi::try_load() (should be Client::from_env()), .embeddings_engine() (should be .embedding_model()), .embed_documents() (should use EmbeddingsBuilder), .as_retriever() and .query() (should be .index() and .top_n()). Conceptual flow of embed-store-search is correct and explanation is clear, but all API names are fabricated."
+  },
+  "rig_04": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 6,
+    "justification": "The conceptual RAG explanation (embed, store, retrieve, augment) is genuinely excellent and educational. However, all code APIs are hallucinated: EmbeddingsApi, VectorStoreIndex, .text_embedding_ada_002(), .embed_documents(), .into_store(), AgentBuilder::new(), .retriever(), .system_prompt(). Real APIs are .dynamic_context(n, index) and .preamble(). Good teacher, wrong API reference."
+  },
+  "rig_05": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 4,
+    "justification": "Attempts to show Anthropic provider usage which is a real Rig feature. rig::providers namespace is correct but Anthropic type name and initialization are wrong (should be anthropic::ClientBuilder::new('key').build()). Tool trait uses wrong method signatures (fn name/description/parameters/run instead of const NAME, async definition/call). .system_prompt() should be .preamble(). .run_tool() is fabricated. Key differences list at the end is partially useful."
+  }
+}
