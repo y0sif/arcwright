@@ -30,6 +30,7 @@ THRESHOLD_DEFAULT = 7.0
 ENTRIES_PER_JUDGE = 3  # batch size per sub-agent prompt
 
 SCORE_FIELDS = ["correctness", "relevance", "completeness", "specificity"]
+MULTITURN_SCORE_FIELDS = [*SCORE_FIELDS, "coherence"]
 
 API_REFERENCE_PATH = Path(__file__).parent.parent / "generate" / "api_reference.md"
 
@@ -79,21 +80,51 @@ def get_content(entry: dict, role: str) -> str:
 
 
 def build_judge_prompt(
-    entries: list[dict], crate: str, verified_apis: str, hallucinations: str
+    entries: list[dict],
+    crate: str,
+    verified_apis: str,
+    hallucinations: str,
+    multiturn: bool = False,
 ) -> str:
     """Build a judge prompt for a batch of entries."""
     entry_blocks = []
     for i, entry in enumerate(entries):
-        user = get_content(entry, "user")[:500]
-        assistant = get_content(entry, "assistant")[:2500]
-        category = entry.get("category", "unknown")
-        entry_blocks.append(
-            f"--- ENTRY {i} ---\nCATEGORY: {category}\nUSER: {user}\nASSISTANT: {assistant}"
-        )
+        if multiturn:
+            # Include full conversation for multi-turn
+            msgs = entry.get("messages", [])
+            conv_parts = []
+            for msg in msgs:
+                role = msg.get("role", "?").upper()
+                content = msg.get("content", "")[:1500]
+                conv_parts.append(f"{role}: {content}")
+            conversation = "\n".join(conv_parts)
+            category = entry.get("category", "unknown")
+            followup_cat = entry.get("followup_category", "unknown")
+            entry_blocks.append(
+                f"--- ENTRY {i} ---\nCATEGORY: {category}\n"
+                f"FOLLOWUP TYPE: {followup_cat}\n{conversation}"
+            )
+        else:
+            user = get_content(entry, "user")[:500]
+            assistant = get_content(entry, "assistant")[:2500]
+            category = entry.get("category", "unknown")
+            entry_blocks.append(
+                f"--- ENTRY {i} ---\nCATEGORY: {category}\nUSER: {user}\nASSISTANT: {assistant}"
+            )
 
     entries_text = "\n\n".join(entry_blocks)
+    num_criteria = 5 if multiturn else 4
 
-    return f"""Score these {crate} training pairs on 4 criteria (1-10 each).
+    coherence_criterion = ""
+    coherence_field = ""
+    if multiturn:
+        coherence_criterion = (
+            "- coherence: Does the follow-up flow naturally? Does the response build on "
+            "prior code rather than starting from scratch? Is the conversation realistic?\n"
+        )
+        coherence_field = '"coherence":N,'
+
+    return f"""Score these {crate} training pairs on {num_criteria} criteria (1-10 each).
 
 {entries_text}
 
@@ -115,16 +146,18 @@ Criteria:
 - relevance: Response actually addresses the question asked? Not a generic template?
 - completeness: Full working code with imports? No "// implementation here" placeholders?
 - specificity: Uses {crate}-specific APIs, not generic Rust?
-
+{coherence_criterion}
 Return a JSON array with one object per entry, in order:
-[{{"correctness":N,"relevance":N,"completeness":N,"specificity":N,
+[{{"correctness":N,"relevance":N,"completeness":N,"specificity":N,{coherence_field}
 "reject_reason":"reason or null"}}]"""
 
 
 # ── Score parsing ──────────────────────────────────────────────────────────
 
 
-def parse_judge_response(text: str, expected_count: int) -> list[dict | None]:
+def parse_judge_response(
+    text: str, expected_count: int, multiturn: bool = False
+) -> list[dict | None]:
     """Parse judge response into score dicts. Returns None for unparseable entries."""
     # Try to find a JSON array
     array_match = re.search(r"\[.*\]", text, re.DOTALL)
@@ -132,7 +165,7 @@ def parse_judge_response(text: str, expected_count: int) -> list[dict | None]:
         try:
             scores = json.loads(array_match.group())
             if isinstance(scores, list) and len(scores) == expected_count:
-                return [_validate_scores(s) for s in scores]
+                return [_validate_scores(s, multiturn=multiturn) for s in scores]
         except json.JSONDecodeError:
             pass
 
@@ -142,7 +175,7 @@ def parse_judge_response(text: str, expected_count: int) -> list[dict | None]:
     for obj_str in objects[:expected_count]:
         try:
             obj = json.loads(obj_str)
-            results.append(_validate_scores(obj))
+            results.append(_validate_scores(obj, multiturn=multiturn))
         except json.JSONDecodeError:
             results.append(None)
 
@@ -153,29 +186,40 @@ def parse_judge_response(text: str, expected_count: int) -> list[dict | None]:
     return results
 
 
-def _validate_scores(scores: dict) -> dict | None:
+def _validate_scores(scores: dict, multiturn: bool = False) -> dict | None:
     """Validate a score dict has all required fields with valid values."""
     if not isinstance(scores, dict):
         return None
-    for field in SCORE_FIELDS:
-        val = scores.get(field)
+    fields = MULTITURN_SCORE_FIELDS if multiturn else SCORE_FIELDS
+    for f in fields:
+        val = scores.get(f)
         if not isinstance(val, (int, float)) or val < 1 or val > 10:
+            # coherence is optional for backwards compat when not in multiturn mode
+            if f == "coherence" and not multiturn:
+                continue
             return None
     return scores
 
 
-def score_passes(scores: dict, threshold: float) -> tuple[bool, float]:
+def score_passes(scores: dict, threshold: float, multiturn: bool = False) -> tuple[bool, float]:
     """Check if scores pass the threshold. Returns (passed, average)."""
-    avg = sum(scores[f] for f in SCORE_FIELDS) / len(SCORE_FIELDS)
+    fields = MULTITURN_SCORE_FIELDS if multiturn else SCORE_FIELDS
+    present = [f for f in fields if f in scores]
+    if not present:
+        return False, 0.0
+    avg = sum(scores[f] for f in present) / len(present)
     return avg >= threshold, avg
 
 
 # ── Main operations ────────────────────────────────────────────────────────
 
 
-def load_training_data(crate: str, base_dir: Path) -> list[dict]:
+def load_training_data(crate: str, base_dir: Path, multiturn: bool = False) -> list[dict]:
     """Load training data for a crate."""
-    filepath = base_dir / "datasets" / crate / "processed" / "train.jsonl"
+    if multiturn:
+        filepath = base_dir / "datasets" / crate / "processed" / "train_multiturn.jsonl"
+    else:
+        filepath = base_dir / "datasets" / crate / "processed" / "train.jsonl"
     if not filepath.exists():
         print(f"File not found: {filepath}")
         return []
@@ -184,7 +228,11 @@ def load_training_data(crate: str, base_dir: Path) -> list[dict]:
 
 
 def output_judge_prompts(
-    entries: list[dict], crate: str, verified_apis: str, hallucinations: str
+    entries: list[dict],
+    crate: str,
+    verified_apis: str,
+    hallucinations: str,
+    multiturn: bool = False,
 ) -> None:
     """Output judge prompts for Claude Code sub-agents."""
     batches = []
@@ -192,13 +240,14 @@ def output_judge_prompts(
         batch = entries[i : i + ENTRIES_PER_JUDGE]
         batches.append(batch)
 
+    mode = "multi-turn" if multiturn else "single-turn"
     print(
-        f"Generated {len(batches)} judge prompts for {len(entries)} entries "
+        f"Generated {len(batches)} judge prompts for {len(entries)} {mode} entries "
         f"({ENTRIES_PER_JUDGE} entries per prompt)\n"
     )
 
     for i, batch in enumerate(batches):
-        prompt = build_judge_prompt(batch, crate, verified_apis, hallucinations)
+        prompt = build_judge_prompt(batch, crate, verified_apis, hallucinations, multiturn)
         entry_indices = list(range(i * ENTRIES_PER_JUDGE, i * ENTRIES_PER_JUDGE + len(batch)))
         print(f"=== JUDGE PROMPT {i} | entries {entry_indices} ===")
         print(prompt)
@@ -211,6 +260,7 @@ def score_from_results(
     crate: str,
     threshold: float,
     base_dir: Path,
+    multiturn: bool = False,
 ) -> None:
     """Score entries from collected judge results and write output files."""
     # Load all result files
@@ -224,7 +274,7 @@ def score_from_results(
         with open(rf) as f:
             text = f.read()
         batch_size = min(ENTRIES_PER_JUDGE, len(entries) - len(all_scores))
-        parsed = parse_judge_response(text, batch_size)
+        parsed = parse_judge_response(text, batch_size, multiturn=multiturn)
         all_scores.extend(parsed)
 
     if len(all_scores) < len(entries):
@@ -234,7 +284,8 @@ def score_from_results(
     accepted = []
     rejected = []
     failed_parse = 0
-    score_dist = {f: [] for f in SCORE_FIELDS}
+    fields = MULTITURN_SCORE_FIELDS if multiturn else SCORE_FIELDS
+    score_dist = {f: [] for f in fields}
     rejection_reasons: dict[str, int] = {}
 
     for i, entry in enumerate(entries):
@@ -244,10 +295,11 @@ def score_from_results(
             continue
 
         scores = all_scores[i]
-        passed, avg = score_passes(scores, threshold)
+        passed, avg = score_passes(scores, threshold, multiturn=multiturn)
 
-        for f in SCORE_FIELDS:
-            score_dist[f].append(scores[f])
+        for f in fields:
+            if f in scores:
+                score_dist[f].append(scores[f])
 
         entry_with_scores = {**entry, "_scores": scores, "_avg": round(avg, 2)}
 
@@ -334,25 +386,40 @@ def main():
     )
     parser.add_argument("--score", type=Path, help="Directory with judge result files to score")
     parser.add_argument(
+        "--multiturn",
+        action="store_true",
+        help="Judge multi-turn conversations (adds coherence dimension)",
+    )
+    parser.add_argument(
         "--base-dir", type=Path, default=Path(__file__).resolve().parent.parent.parent
     )
     args = parser.parse_args()
 
     verified_apis, hallucinations = load_api_reference(args.crate)
-    entries = load_training_data(args.crate, args.base_dir)
+    entries = load_training_data(args.crate, args.base_dir, multiturn=args.multiturn)
 
     if not entries:
         print("No entries to judge.")
         return
 
-    print(f"Loaded {len(entries)} {args.crate} entries")
+    mode = "multi-turn" if args.multiturn else "single-turn"
+    print(f"Loaded {len(entries)} {args.crate} {mode} entries")
     print(f"Verified APIs: {len(verified_apis.splitlines())} lines")
     print(f"Hallucination list: {len(hallucinations.splitlines())} items\n")
 
     if args.score:
-        score_from_results(entries, args.score, args.crate, args.threshold, args.base_dir)
+        score_from_results(
+            entries,
+            args.score,
+            args.crate,
+            args.threshold,
+            args.base_dir,
+            multiturn=args.multiturn,
+        )
     else:
-        output_judge_prompts(entries, args.crate, verified_apis, hallucinations)
+        output_judge_prompts(
+            entries, args.crate, verified_apis, hallucinations, multiturn=args.multiturn
+        )
 
 
 if __name__ == "__main__":

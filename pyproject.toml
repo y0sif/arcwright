@@ -16,6 +16,7 @@ classifiers = [
 ]
 
 dependencies = [
+    "anthropic>=0.89.0",
     "datasets>=3.0",
     "huggingface-hub>=0.25",
     "openai>=2.30.0",

@@ -253,6 +253,59 @@ let index = store.index(embedding_model);
 let results = index.top_n("query", 3).await?;
 ```
 
+### Extractor (Structured Output)
+```rust
+// Build an extractor for a Deserialize + JsonSchema type:
+let extractor = client.extractor::<MyStruct>("gpt-4o")
+    .preamble("Extract structured data.")
+    .build();
+
+let result: MyStruct = extractor.extract("Some text to extract from").await?;
+// Also: extract_with_chat_history(), extract_with_usage()
+```
+
+### Streaming
+```rust
+use rig::streaming::{StreamingChat, stream_to_stdout};
+use rig::completion::message::Message;
+
+// Stream a chat response:
+let stream = agent.stream_chat("Hello", vec![
+    Message::user("Previous question"),
+    Message::assistant("Previous answer"),
+]).await?;
+
+// Print stream to stdout:
+stream_to_stdout(&agent, &mut stream).await?;
+```
+
+### Pipeline
+```rust
+use rig::pipeline::{self, Op, TryOp};
+
+// Build a pipeline with chained operations:
+let pipeline = pipeline::new()
+    .chain(op1)
+    .chain(op2)
+    .map_ok(|result| transform(result));
+
+// Parallel execution:
+use rig::parallel;
+let parallel_pipeline = pipeline::new()
+    .chain(parallel!(op_a, op_b, op_c));
+
+// Also: try_parallel! for fallible operations
+```
+
+### Message Constructors
+```rust
+use rig::completion::message::Message;
+
+Message::user("Hello")
+Message::assistant("Response text")
+Message::assistant_with_id("id", "Response text")
+```
+
 ### RAG (Retrieval Augmented Generation)
 ```rust
 let rag_agent = client.agent("gpt-4o")

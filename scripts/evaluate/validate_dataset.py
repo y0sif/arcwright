@@ -50,6 +50,20 @@ def validate_chatml_entry(entry: dict, line_num: int, file_path: str) -> list[st
     if "assistant" not in roles_present:
         errors.append(f"{file_path}:{line_num}: Missing 'assistant' message")
 
+    # Check role alternation: system? → (user → assistant)+
+    start = 0
+    if messages[0].get("role") == "system":
+        start = 1
+    for i in range(start, len(messages)):
+        expected = "user" if (i - start) % 2 == 0 else "assistant"
+        actual = messages[i].get("role")
+        if actual != expected:
+            errors.append(
+                f"{file_path}:{line_num}: Message {i} role '{actual}' "
+                f"breaks alternation (expected '{expected}')"
+            )
+            break  # one alternation error is enough
+
     return errors
 
 

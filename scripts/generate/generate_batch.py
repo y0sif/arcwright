@@ -119,6 +119,10 @@ Hard rules:
 - Response must differ from the input code (don't just echo it back)
 - No generic Rust code — every response must teach {crate_name}-specific patterns
 - At least 200 characters in the assistant response
+- Code MUST compile — include ALL necessary use statements and derives
+- Any struct used with .extractor::<T>() MUST derive: #[derive(Debug, serde::Deserialize, schemars::JsonSchema, serde::Serialize)]
+- Use EXACT method signatures from the crate — do not change parameter types or add extra arguments
+- Code must be COMPLETE — no truncation, no cutting off mid-function
 
 Output ONLY valid JSON (no markdown fences). Format:
 {{"messages": [

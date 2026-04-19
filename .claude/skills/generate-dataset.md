@@ -1,113 +1,222 @@
 ---
-description: "Generate high-quality instruction-response pairs for Arcwright datasets using Claude Code sub-agents with auto-eval quality gate."
-argument-hint: "Crate name and optional limit (e.g., 'leptos 50', 'axum', 'rig 100')"
+description: "Generate compile-verified training pairs for Arcwright using Claude Code as orchestrator with sub-agent workers."
+argument-hint: "Crate name and count (e.g., 'rig 50', 'axum 30'). Add 'from-examples' for example-based generation."
 ---
 
-# Generate Dataset via Claude Code
+# Generate Dataset — Claude Code Orchestrator
 
-Generate training data with automatic LLM-based quality evaluation.
+You ARE the orchestrator. You spawn sub-agents for generation and judging, validate results, run compile checks, and only keep entries that pass ALL gates.
+
+## Pipeline
+
+```
+generate_batch.py / generate_from_examples.py   → prints prompts to stdout
+                                                  ↓
+Claude Code spawns 5 Haiku sub-agents             → each writes results to temp file
+                                                  ↓
+generate_batch.py --validate /tmp/results.jsonl   → validates JSON, saves batch JSONL
+                                                  ↓
+llm_judge.py --crate {crate}                      → prints judge prompts to stdout
+                                                  ↓
+Claude Code spawns Haiku judge sub-agents          → each writes scores to temp file
+                                                  ↓
+llm_judge.py --score /tmp/judge/                  → applies threshold (>=7.0), writes accepted.jsonl
+                                                  ↓
+compile_check.py --crate {crate} --input accepted → compiles code, writes compile_passed.jsonl
+                                                  ↓
+Final output: only entries that pass ALL 3 gates
+```
 
 ## Input
 
 $ARGUMENTS should specify:
 - **Crate name** (required): `leptos`, `axum`, or `rig`
-- **Limit** (optional): Number of chunks to process (default: 10 per batch)
+- **Count** (optional): Number of entries to generate (default: 20)
+- **`from-examples`** (optional flag): Use `generate_from_examples.py` instead of `generate_batch.py`. Recommended for **rig** since it uses real example code as ground truth.
 
-## Prerequisites
+## Step 0: Setup
 
-1. Check if `datasets/{crate}/raw/chunks.jsonl` exists
-2. Check if batches exist: `datasets/{crate}/raw/batches/batch_000.jsonl`
-3. If not, tell user to run:
+1. Parse $ARGUMENTS for crate, count, and mode (batch vs from-examples)
+2. Read `scripts/generate/api_reference.md` — you need this context
+3. Create temp directories:
+   ```fish
+   mkdir -p /tmp/oxidecoder/gen /tmp/oxidecoder/judge
    ```
-   uv run python scripts/collect/clone_repos.py --crate {crate}
-   uv run python scripts/collect/chunk_code.py --crate {crate}
-   uv run python scripts/generate/prepare_batches.py --crate {crate}
-   ```
+4. Determine where to resume:
+   - For batch mode: check `datasets/{crate}/raw/batches/` and find the next unprocessed batch
+   - For from-examples: run `generate_from_examples.py --crate {crate} --info` to see available examples
+5. Check existing output: `ls datasets/{crate}/processed/train_v4/` to find next batch number
 
-## CRITICAL: API Reference
+## Step 1: Generate Prompts
 
-Before launching ANY sub-agent, read `scripts/generate/api_reference.md`.
-
-The `build_prompt()` function in `scripts/generate/generate_batch.py` now automatically injects the API reference and hallucination blocklist into every prompt. Use it to generate prompts:
-
-```
+### Batch mode (default):
+```bash
 uv run python scripts/generate/generate_batch.py --crate {crate} --batch {N} --start {S} --count 10
 ```
 
-## Process
+### From-examples mode (use for rig):
+```bash
+uv run python scripts/generate/generate_from_examples.py --crate {crate} --start {S} --count 10
+```
 
-### Phase 1: Generate (batches of 10)
+This prints prompts to stdout, one per chunk, separated by `=== CHUNK ... ===` / `=== END ===` markers.
 
-1. **Get prompts**: Run `generate_batch.py --crate {crate} --batch 0 --start 0 --count 10`
-2. **Launch 5 sub-agents** (2 chunks each) with the generated prompts
-   - Use `haiku` model for sub-agents
-   - Each agent writes results to its own temp file (avoid concurrent write data loss)
-3. **Collect results**: Validate JSON with `generate_batch.py --validate`
-4. Write valid pairs to `datasets/{crate}/processed/train_v3/batch_{N}.jsonl`
+Parse the output and collect each prompt block.
 
-### Phase 2: Auto-Eval (LLM Judge)
+## Step 2: Spawn Generation Sub-Agents
 
-After each batch of 10 entries:
+Launch **5 sub-agents in parallel** using the Agent tool:
+- Model: `haiku`
+- Each agent gets 2 prompts (for 10 total)
+- Each agent writes results to its own temp file: `/tmp/oxidecoder/gen/agent_{i}.jsonl`
 
-1. **Generate judge prompts**: Run `scripts/evaluate/llm_judge.py --crate {crate}` (reads from the batch output)
-   - Or build judge prompts manually using the judge prompt template from `llm_judge.py`
-   - Batches 3 entries per judge prompt
-2. **Launch judge sub-agents** (3-4 agents, 3 entries each)
-   - Judge scores on: correctness, relevance, completeness, specificity (1-10 each)
-   - Judge returns JSON array of score objects
-3. **Threshold**: Average score >= 7.0 to pass
-4. **Report**: Print "X/10 passed, Y/10 rejected"
+**Sub-agent instructions** (include in each agent's prompt):
+```
+You are generating training data for a Rust coding assistant.
 
-### Phase 3: First-Batch Checkpoint
+For each prompt below, generate a training pair in this exact JSON format (one per line):
+{"messages": [{"role": "system", "content": "You are an expert Rust programmer..."}, {"role": "user", "content": "THE QUESTION"}, {"role": "assistant", "content": "THE ANSWER"}], "category": "CATEGORY", "crate": "CRATE"}
 
-After the FIRST batch of 10:
-1. Show user 3 random accepted entries with their scores
-2. Show pass rate and score distribution
-3. **PAUSE** — ask user to confirm before continuing
-4. If pass rate < 50%, stop and investigate prompt issues
+Rules:
+- Complete, compilable code — no placeholders, no `todo!()`, no `// ...`
+- Use ONLY real APIs from the crate — if unsure, don't invent
+- Assistant response must be >= 300 characters
+- One JSON object per line, no trailing commas
+- Write results to: /tmp/oxidecoder/gen/agent_{i}.jsonl
+```
 
-### Phase 4: Scale Up
+Include the full prompt text from Step 1 for each chunk assigned to the agent.
 
-After user confirms first batch quality:
-1. Continue generating in batches of 10
-2. Track running totals: accepted / rejected / total
-3. **Alert if any batch has >50% rejection rate** — stop and show examples
-4. After reaching target count, run final dedup:
+## Step 3: Validate & Collect
+
+After all generation agents complete:
+
+1. Merge temp files:
+   ```bash
+   cat /tmp/oxidecoder/gen/agent_*.jsonl > /tmp/oxidecoder/gen/merged.jsonl
    ```
-   uv run python scripts/evaluate/quality_filter.py --crate {crate} --input datasets/{crate}/processed/train_v3/
+2. Validate:
+   ```bash
+   uv run python scripts/generate/generate_batch.py --crate {crate} --validate /tmp/oxidecoder/gen/merged.jsonl
+   ```
+   Or for from-examples:
+   ```bash
+   uv run python scripts/generate/generate_from_examples.py --crate {crate} --validate /tmp/oxidecoder/gen/merged.jsonl
+   ```
+3. Report: "X/10 passed JSON validation"
+
+If <50% pass validation, stop and show errors to user.
+
+## Step 4: LLM Judge
+
+1. Copy validated entries to the expected location for the judge:
+   ```bash
+   cp datasets/{crate}/processed/train.jsonl /tmp/oxidecoder/train_backup.jsonl  # backup
+   ```
+   The judge reads from `train.jsonl` by default, or use `--input` if available.
+
+2. Generate judge prompts:
+   ```bash
+   uv run python scripts/evaluate/llm_judge.py --crate {crate}
+   ```
+   This prints judge prompts (3 entries per prompt) to stdout.
+
+3. Spawn **judge sub-agents** (haiku model), one per judge prompt:
+   - Each writes scores to `/tmp/oxidecoder/judge/judge_{i}.jsonl`
+   - Judge returns JSON array: `[{"correctness":N,"relevance":N,"completeness":N,"specificity":N,"reject_reason":"..."}]`
+
+4. Process scores:
+   ```bash
+   uv run python scripts/evaluate/llm_judge.py --crate {crate} --score /tmp/oxidecoder/judge/
+   ```
+   This writes `{crate}_accepted.jsonl` with entries scoring >= 7.0 average.
+
+5. Report: "X/Y passed judge (threshold 7.0)"
+
+## Step 5: Compile Check
+
+1. Run compile verification on accepted entries:
+   ```bash
+   uv run python scripts/evaluate/compile_check.py --crate {crate} --input datasets/{crate}/processed/{crate}_accepted.jsonl
    ```
 
-## Sub-Agent Prompt
+2. This produces:
+   - `compile_passed.jsonl` — entries whose code compiles
+   - `compile_failed.jsonl` — entries that failed
+   - `compile_report.json` — stats
 
-The prompts are generated by `generate_batch.py` which now includes:
-- Full API reference for the target crate
-- Hallucination blocklist ("DOES NOT EXIST" section)
-- Lean, focused instructions per category
-- Hard rules: complete code, no placeholders, must differ from input
+3. Report: "X/Y compiled successfully"
 
-Do NOT manually write sub-agent prompts. Always use `generate_batch.py` to ensure API reference is included.
+## Step 6: Save Final Output
 
-## Output
+1. Copy compile-passed entries to the v4 training directory:
+   ```bash
+   mkdir -p datasets/{crate}/processed/train_v4/
+   cp datasets/{crate}/processed/compile_passed.jsonl datasets/{crate}/processed/train_v4/batch_{N}.jsonl
+   ```
 
-Each batch writes to: `datasets/{crate}/processed/train_v3/batch_{N}.jsonl`
+2. Restore backup if needed:
+   ```bash
+   mv /tmp/oxidecoder/train_backup.jsonl datasets/{crate}/processed/train.jsonl
+   ```
 
-After all batches complete and pass quality gate:
-1. Merge all batch files into `datasets/{crate}/processed/train.jsonl`
-2. Run `quality_filter.py` for final dedup
-3. Spot-check 20 random entries from the merged file
+3. Clean temp files:
+   ```bash
+   rm -rf /tmp/oxidecoder/gen/* /tmp/oxidecoder/judge/*
+   ```
+
+4. Print final summary:
+   ```
+   === Batch {N} Complete ===
+   Generated:  10
+   Validated:  X/10
+   Judge pass: Y/X
+   Compiled:   Z/Y
+   Final yield: Z entries (Z/10 = NN%)
+   Saved to: datasets/{crate}/processed/train_v4/batch_{N}.jsonl
+   Running total: {total} entries for {crate}
+   ```
+
+## Step 7: First-Batch Checkpoint
+
+After the FIRST batch only:
+1. Show 3 random accepted+compiled entries with their judge scores
+2. Show the yield pipeline: generated → validated → judged → compiled
+3. **PAUSE and ask user** to confirm quality before continuing
+4. If yield < 30%, stop and investigate
+
+## Step 8: Loop Until Target
+
+After user confirms first batch:
+1. Repeat Steps 1-6 in batches of 10
+2. Track running totals across all batches
+3. Stop when target count is reached
+4. Alert if any batch has <30% final yield (tighter than before since we have 3 gates now)
+
+## Key Files
+
+| File | Purpose |
+|---|---|
+| `scripts/generate/generate_batch.py` | Prompt builder (from chunks) + validator |
+| `scripts/generate/generate_from_examples.py` | Prompt builder (from real examples) + validator |
+| `scripts/generate/api_reference.md` | Verified APIs + hallucination blocklist |
+| `scripts/evaluate/llm_judge.py` | Judge prompt builder + score parser |
+| `scripts/evaluate/compile_check.py` | Cargo check verification |
 
 ## Quality Rules (NON-NEGOTIABLE)
 
-- Every entry must pass LLM judge with avg >= 7.0
+- Every entry must pass ALL 3 gates: JSON validation, LLM judge (>=7.0), compile check
 - First batch must be manually approved before scaling
-- If >50% rejection rate in any batch, stop immediately
-- Spot-check 20+ entries per crate after generation
-- If >5% of spot-checked entries are bad, reject the entire batch
+- If yield drops below 30% for any batch, stop immediately
+- Use `haiku` model for all sub-agents (generation and judging)
+- Each sub-agent writes to its OWN file (prevents concurrent write data loss)
+- For **rig**: prefer `from-examples` mode — real code as ground truth avoids hallucinations
+- Output goes to `train_v4/` — never overwrite existing data
 
-## Important Notes
+## Targets
 
-- Use `haiku` model for generation sub-agents
-- Each agent writes to its OWN file (prevents data loss from concurrent writes)
-- Launch sub-agents in parallel batches of 5 for efficiency
-- Track progress: show batch N/total, accepted/rejected counts
-- Output directory is `train_v3/` — do NOT overwrite existing `train.jsonl` until quality is confirmed
+| Crate | Current (curated) | Target | Gap |
+|---|---|---|---|
+| Rig | 41 | ~600 | ~559 |
+| Leptos | 334 | 500 | ~166 |
+| Axum | 317 | 500 | ~183 |

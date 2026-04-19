@@ -249,6 +249,7 @@ name = "arcwright"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "anthropic" },
     { name = "datasets" },
     { name = "huggingface-hub" },
     { name = "openai" },
@@ -293,6 +294,7 @@ train = [
 [package.metadata]
 requires-dist = [
     { name = "accelerate", marker = "extra == 'train'", specifier = ">=1.2" },
+    { name = "anthropic", specifier = ">=0.89.0" },
     { name = "anthropic", marker = "extra == 'generate'", specifier = ">=0.40" },
     { name = "beautifulsoup4", marker = "extra == 'collect'", specifier = ">=4.12" },
     { name = "bitsandbytes", marker = "extra == 'train'", specifier = ">=0.45" },
