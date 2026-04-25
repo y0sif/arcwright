@@ -238,6 +238,23 @@ let agent = client.agent("gpt-4o")
 
 ### Embeddings & Vector Store
 ```rust
+// Both the Embed trait and the Embed derive macro are re-exported at `rig::Embed`
+// (rig-core/src/lib.rs lines 143 + 149: `pub use embeddings::Embed;` and
+// `pub use rig_derive::{Embed, rig_tool as tool_macro};`).
+// The official rig examples (gemini_embeddings, together_embeddings,
+// voyageai_embeddings) all import via `use rig::Embed;` — this is the
+// canonical, idiomatic path. `use rig_derive::Embed` also works but is
+// not idiomatic in user code.
+use rig::Embed;
+
+#[derive(Embed, Debug)]
+struct Article {
+    #[embed]
+    title: String,
+    #[embed]
+    body: String,
+}
+
 let embedding_model = client.embedding_model("text-embedding-3-small");
 
 let embeddings = EmbeddingsBuilder::new(embedding_model.clone())
