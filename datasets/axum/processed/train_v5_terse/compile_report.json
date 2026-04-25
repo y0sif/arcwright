@@ -1,0 +1,26 @@
+{
+  "input": "datasets/axum/processed/train_v5_terse/terse_v1.jsonl",
+  "crate": "axum",
+  "total": 80,
+  "checked": 80,
+  "passed": 80,
+  "failed": 0,
+  "skipped_no_code": 0,
+  "compile_rate": "100.0%",
+  "by_origin": {
+    "v3_filter": {"selected": 67, "compile_passed": 67, "rate": "100.0%"},
+    "haiku_fresh": {"generated": 20, "compile_passed": 13, "rate": "65.0%"}
+  },
+  "fresh_failure_categories": {
+    "unresolved_import": 3,
+    "type_mismatch": 1,
+    "method_not_found": 1,
+    "syntax_error": 1,
+    "other": 1
+  },
+  "notes": [
+    "v3_filter entries are pulled from compile_passed.jsonl (already cargo-check'd) so the 100% rate is by construction.",
+    "haiku_fresh failures come from real-world axum APIs that need extra crate deps (tera, tokio_stream) or out-of-date axum-extra paths (TypedHeader). Those 7 are saved to terse_v1_fresh_failed.jsonl for review but not included in the training set.",
+    "compile_check.py writes its summary outputs to the canonical datasets/axum/processed/ paths and would clobber the v3 pool — those files were git-restored after each run."
+  ]
+}
