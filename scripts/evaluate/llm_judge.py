@@ -90,12 +90,13 @@ def build_judge_prompt(
     entry_blocks = []
     for i, entry in enumerate(entries):
         if multiturn:
-            # Include full conversation for multi-turn
+            # Include full conversation for multi-turn. Per-message limit must be high
+            # enough that judges don't false-reject long assistant turns as "truncated".
             msgs = entry.get("messages", [])
             conv_parts = []
             for msg in msgs:
                 role = msg.get("role", "?").upper()
-                content = msg.get("content", "")[:1500]
+                content = msg.get("content", "")[:5000]
                 conv_parts.append(f"{role}: {content}")
             conversation = "\n".join(conv_parts)
             category = entry.get("category", "unknown")

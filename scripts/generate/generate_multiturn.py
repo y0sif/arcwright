@@ -1,24 +1,25 @@
 """Generate multi-turn conversations from existing single-turn training pairs.
 
-Takes high-quality single-turn pairs (LLM judge avg >= 8.0) and generates
-contextual follow-up turns. Uses the same sub-agent pattern as generate_batch.py.
+For Arcwright v5: takes the 158 accepted v4 Rig entries (train_curated.jsonl)
+and generates 1-2 contextual follow-up turns per seed.
 
-Follow-up categories:
-  - error_handling: Add proper error handling with custom types
-  - testing: Write comprehensive tests
-  - production_readiness: Add logging, tracing, graceful shutdown
-  - performance: Optimize for production load
-  - refactoring: Refactor using a specific pattern
+Follow-up categories (v5):
+  - refactor: "rewrite this to use X instead of Y"
+  - edge_case: "what happens if the API key is missing?"
+  - api_clarification: "explain why .build() is needed before .prompt()"
+  - debug: "this code fails with <error>; fix it"
+  - extend: "now add tool use to this agent"
 
 Usage:
-    # Show info about available high-quality entries
-    uv run python scripts/generate/generate_multiturn.py --crate axum --info
+    # Show info about available seed entries
+    uv run python scripts/generate/generate_multiturn.py --crate rig --info
 
     # Output follow-up prompts for sub-agents
-    uv run python scripts/generate/generate_multiturn.py --crate axum --start 0 --count 10
+    uv run python scripts/generate/generate_multiturn.py --crate rig --start 0 --count 10
 
-    # Validate and save multi-turn results
-    uv run python scripts/generate/generate_multiturn.py --crate axum --validate /tmp/results.jsonl
+    # Validate sub-agent results into a v5 batch file
+    uv run python scripts/generate/generate_multiturn.py \\
+        --crate rig --validate /tmp/results.jsonl --batch 0
 """
 
 from __future__ import annotations
@@ -31,46 +32,57 @@ from pathlib import Path
 from scripts.generate.generate_batch import load_api_reference
 
 FOLLOWUP_CATEGORIES = {
-    "error_handling": (
-        "The user is happy with the code but wants it more robust. "
-        "Generate a follow-up where the user asks to add comprehensive error handling: "
-        "custom error types with thiserror, proper Result propagation, meaningful error messages, "
-        "and graceful failure modes. The follow-up MUST NOT repeat patterns already present."
+    "refactor": (
+        "Generate a follow-up where the user asks to REWRITE the code to use a "
+        "different but real {crate} pattern: e.g., switch the provider, swap an "
+        "in-memory store for a different real backend, or rewrite to use a different "
+        "verified API path. The follow-up MUST be a refactor — keep the same goal "
+        "but change the structure or APIs used. Both APIs (the original and the "
+        "replacement) must come from the VERIFIED list."
     ),
-    "testing": (
-        "Generate a follow-up where the user asks to write thorough tests for the code above. "
-        "Include unit tests with #[test], use real {crate} testing utilities, "
-        "and cover edge cases. Tests must have concrete assert! macros with expected values."
+    "edge_case": (
+        "Generate a follow-up where the user asks how the code behaves in a "
+        "specific edge case (missing env var/API key, network failure, empty "
+        "response, oversized input, rate limit, malformed schema). The assistant "
+        "must MODIFY the code from turn 1 to handle that edge case explicitly "
+        "with real {crate} APIs and real Rust error handling — not generic advice."
     ),
-    "production_readiness": (
-        "Generate a follow-up asking to make the code production-ready: "
-        "add structured logging with tracing, configuration via environment variables, "
-        "graceful shutdown handling, and health check endpoints. "
-        "Use real crate APIs (tower, tracing, tower-http)."
+    "api_clarification": (
+        "Generate a follow-up where the user asks why a specific verified {crate} "
+        "API choice was made (why .build() before .prompt(), why .preamble() vs "
+        "system message, why this trait, etc.). The assistant must explain using "
+        "the EXACT verified APIs from the conversation, then show the SAME code "
+        "(or a small variant) again to ground the explanation. No new fake APIs."
     ),
-    "performance": (
-        "Generate a follow-up asking to optimize the code for production load: "
-        "connection pooling, response caching, async optimization, reducing allocations, "
-        "or batching operations. Improvements must be concrete with real APIs."
+    "debug": (
+        "Generate a follow-up where the user reports a concrete compile or "
+        "runtime error against the turn-1 code (cite a real Rust/cargo error "
+        "shape — E0277, E0599, missing trait, type mismatch, runtime panic). The "
+        "assistant must diagnose and produce the FIXED complete code using only "
+        "verified {crate} APIs."
     ),
-    "refactoring": (
-        "Generate a follow-up asking to refactor the code using a specific pattern: "
-        "extract into middleware/layers, use the type-state pattern, add dependency injection, "
-        "split into modules, or improve the API surface. "
-        "The refactored code must be functionally equivalent but structurally improved."
+    "extend": (
+        "Generate a follow-up where the user asks to EXTEND the turn-1 code with "
+        "an additional verified {crate} capability — add a tool, add a vector "
+        "store, add streaming, add a second provider, add structured output via "
+        ".extractor::<T>(), or add an additional preamble step. The extension "
+        "must build on the existing code, not replace it."
     ),
 }
 
-# Signals that a category is already addressed in the code
+# Signals that a category is already saturated in the seed and shouldn't repeat
 CATEGORY_SIGNALS = {
-    "error_handling": ["thiserror", "anyhow", "Result<", "map_err", "impl From<"],
-    "testing": ["#[test]", "#[tokio::test]", "assert!", "assert_eq!"],
-    "production_readiness": ["tracing::", "#[instrument]", "Tower", "tower_http"],
-    "performance": ["cache", "pool", "Buffer", "ConcurrencyLimit"],
-    "refactoring": [],  # always available
+    "refactor": [],  # always allowed
+    "edge_case": ["thiserror::Error", "anyhow::Error", "match err", "Err(e) =>"],
+    "api_clarification": [],  # always allowed
+    "debug": [],  # always allowed
+    "extend": [],  # always allowed
 }
 
-MIN_SCORE = 8.0  # minimum average LLM judge score for seed selection
+# Categories that REQUIRE a code block in the seed assistant response
+CODE_REQUIRED = {"refactor", "debug", "extend"}
+
+DEFAULT_MIN_SCORE = 8.0  # used when filtering judged seeds
 
 
 def get_content(entry: dict, role: str) -> str:
@@ -80,19 +92,28 @@ def get_content(entry: dict, role: str) -> str:
     return ""
 
 
-def select_followup_category(entry: dict) -> str:
-    """Select a follow-up category that isn't already addressed in the code."""
+def has_code_block(entry: dict) -> bool:
+    asst = get_content(entry, "assistant")
+    return "```rust" in asst or "```rs" in asst or "```\n" in asst
+
+
+def select_followup_category(entry: dict, rng: random.Random) -> str:
+    """Pick a category that is allowed for this seed."""
     assistant = get_content(entry, "assistant").lower()
+    code_present = has_code_block(entry)
 
     available = []
     for cat, signals in CATEGORY_SIGNALS.items():
-        if not signals or not any(sig.lower() in assistant for sig in signals):
-            available.append(cat)
+        if cat in CODE_REQUIRED and not code_present:
+            continue
+        if signals and any(sig.lower() in assistant for sig in signals):
+            continue
+        available.append(cat)
 
     if not available:
-        available = list(FOLLOWUP_CATEGORIES.keys())
+        available = ["api_clarification"]
 
-    return random.choice(available)
+    return rng.choice(available)
 
 
 def build_followup_prompt(
@@ -102,7 +123,6 @@ def build_followup_prompt(
     api_ref: str,
     hallucinations: str,
 ) -> str:
-    """Build a sub-agent prompt for generating a follow-up turn."""
     cat_instruction = FOLLOWUP_CATEGORIES[category].format(crate=crate_name)
     conversation = json.dumps(entry["messages"], indent=2)
 
@@ -114,6 +134,10 @@ def build_followup_prompt(
             f"You are an expert Rust programmer specializing in the "
             f"{crate_name} crate and modern Rust development patterns."
         )
+
+    seed_source = entry.get("source", {})
+    if isinstance(seed_source, str):
+        seed_source = {"source_file": seed_source}
 
     return f"""Generate a NATURAL multi-turn follow-up for this existing {crate_name} conversation.
 
@@ -137,21 +161,26 @@ Hard rules:
 - No placeholders ("// implementation here", todo!(), "/* ... */")
 - Follow-up assistant response must be at least 300 characters
 - The follow-up must add something meaningfully new, not just rephrase existing code
+- Code MUST compile — include ALL necessary use statements and derives
+- Any struct used with .extractor::<T>() MUST derive:
+  #[derive(Debug, serde::Deserialize, schemars::JsonSchema, serde::Serialize)]
+- Use EXACT method signatures from the crate — do not change params or add extra args
 
 Output ONLY valid JSON (no markdown fences). Format:
 {{"messages": [
-  {{"role": "system", "content": "{sys_content}"}},
+  {{"role": "system", "content": {json.dumps(sys_content)}}},
   {{"role": "user", "content": "<original question>"}},
   {{"role": "assistant", "content": "<original answer>"}},
   {{"role": "user", "content": "<follow-up question>"}},
   {{"role": "assistant", "content": "<follow-up answer>"}}
-], "category": "{entry.get("category", "code_generation")}", "followup_category": "{category}",
+],
+"category": {json.dumps(entry.get("category", "code_generation"))},
+"followup_category": "{category}",
 "crate": "{crate_name}",
-"source": {json.dumps(entry.get("source", {{}}))}}}"""
+"source": {json.dumps(seed_source)}}}"""
 
 
 def validate_multiturn_pair(pair: dict) -> tuple[bool, str]:
-    """Validate a multi-turn conversation pair."""
     if not isinstance(pair, dict):
         return False, "Not a dict"
     if "messages" not in pair:
@@ -162,7 +191,6 @@ def validate_multiturn_pair(pair: dict) -> tuple[bool, str]:
         count = len(msgs) if isinstance(msgs, list) else 0
         return False, f"Multi-turn needs >=4 messages, got {count}"
 
-    # Check role alternation: system? → (user → assistant)+
     expected_roles = []
     start = 0
     if msgs[0].get("role") == "system":
@@ -181,14 +209,12 @@ def validate_multiturn_pair(pair: dict) -> tuple[bool, str]:
             got = msg.get("role")
             return False, f"Message {i}: expected '{exp}', got '{got}'"
 
-    # Must have at least 2 user and 2 assistant messages
     roles = [m.get("role") for m in msgs]
     if roles.count("user") < 2:
         return False, "Need at least 2 user messages for multi-turn"
     if roles.count("assistant") < 2:
         return False, "Need at least 2 assistant messages for multi-turn"
 
-    # Follow-up assistant should be substantial
     last_assistant = ""
     for msg in reversed(msgs):
         if msg.get("role") == "assistant":
@@ -203,16 +229,26 @@ def validate_multiturn_pair(pair: dict) -> tuple[bool, str]:
     return True, "OK"
 
 
-def load_high_quality_entries(
-    crate: str, base_dir: Path, min_score: float = MIN_SCORE
-) -> list[dict]:
-    """Load entries that passed the LLM judge with high scores.
+def load_seed_entries(crate: str, base_dir: Path, seed_file: Path | None = None) -> list[dict]:
+    """Load seed entries for multi-turn expansion.
 
-    Tries judged file first (has scores), falls back to train_validated.jsonl.
+    Resolution order:
+      1. explicit --seed-file
+      2. train_curated.jsonl (v4 accepted set — preferred)
+      3. {crate}_judged.jsonl (only entries with _avg >= DEFAULT_MIN_SCORE)
+      4. train_validated.jsonl
     """
+    if seed_file is not None:
+        with open(seed_file) as f:
+            return [json.loads(line) for line in f if line.strip()]
+
     datasets_dir = base_dir / "datasets" / crate / "processed"
 
-    # Try judged file first (has _avg field)
+    curated = datasets_dir / "train_curated.jsonl"
+    if curated.exists():
+        with open(curated) as f:
+            return [json.loads(line) for line in f if line.strip()]
+
     judged_path = datasets_dir / f"{crate}_judged.jsonl"
     if judged_path.exists():
         entries = []
@@ -221,29 +257,21 @@ def load_high_quality_entries(
                 entry = json.loads(line.strip())
                 if entry.get("_rejected"):
                     continue
-                if entry.get("_avg", 0) >= min_score:
-                    # Strip internal fields
+                if entry.get("_avg", 0) >= DEFAULT_MIN_SCORE:
                     clean = {k: v for k, v in entry.items() if not k.startswith("_")}
                     entries.append(clean)
         if entries:
             return entries
 
-    # Fallback: use train_validated.jsonl (all entries, no score filter)
     validated_path = datasets_dir / "train_validated.jsonl"
     if validated_path.exists():
         with open(validated_path) as f:
             return [json.loads(line) for line in f if line.strip()]
 
-    # Last fallback: train.jsonl
-    train_path = datasets_dir / "train.jsonl"
-    if train_path.exists():
-        with open(train_path) as f:
-            return [json.loads(line) for line in f if line.strip()]
-
     return []
 
 
-def validate_results(results_file: Path, output_file: Path) -> None:
+def validate_results(results_file: Path, output_file: Path) -> tuple[int, int]:
     """Validate multi-turn results and append valid ones to the output file."""
     valid = 0
     invalid = 0
@@ -268,21 +296,41 @@ def validate_results(results_file: Path, output_file: Path) -> None:
             print(f"  Line {i}: JSON ERROR - {e}")
             invalid += 1
 
+    output_file.parent.mkdir(parents=True, exist_ok=True)
     with open(output_file, "a") as f:
         for pair in valid_pairs:
             f.write(json.dumps(pair) + "\n")
 
     print(f"Validation: {valid} valid, {invalid} invalid")
     print(f"Appended {valid} pairs to {output_file}")
+    return valid, invalid
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate multi-turn follow-ups")
+    parser = argparse.ArgumentParser(description="Generate multi-turn follow-ups (v5)")
     parser.add_argument("--crate", required=True, choices=["leptos", "axum", "rig"])
     parser.add_argument("--info", action="store_true", help="Show available entries")
     parser.add_argument("--start", type=int, default=0, help="Start index")
     parser.add_argument("--count", type=int, default=5, help="Number of entries to process")
-    parser.add_argument("--validate", type=Path, help="Validate results file")
+    parser.add_argument("--validate", type=Path, help="Validate sub-agent results file")
+    parser.add_argument(
+        "--batch",
+        type=int,
+        default=None,
+        help="When validating, write to train_v5_multiturn/batch_NNN.jsonl",
+    )
+    parser.add_argument(
+        "--output-file",
+        type=Path,
+        default=None,
+        help="Override output file when validating",
+    )
+    parser.add_argument(
+        "--seed-file",
+        type=Path,
+        default=None,
+        help="Explicit seed file (overrides default curated lookup)",
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
         "--base-dir",
@@ -290,45 +338,59 @@ def main():
         default=Path(__file__).resolve().parent.parent.parent,
     )
     args = parser.parse_args()
-    random.seed(args.seed)
+    rng = random.Random(args.seed)
 
     if args.validate:
-        output = args.base_dir / "datasets" / args.crate / "processed" / "train_multiturn.jsonl"
+        if args.output_file is not None:
+            output = args.output_file
+        elif args.batch is not None:
+            output = (
+                args.base_dir
+                / "datasets"
+                / args.crate
+                / "processed"
+                / "train_v5_multiturn"
+                / f"batch_{args.batch:03d}.jsonl"
+            )
+        else:
+            output = args.base_dir / "datasets" / args.crate / "processed" / "train_multiturn.jsonl"
         validate_results(args.validate, output)
         return
 
-    entries = load_high_quality_entries(args.crate, args.base_dir)
+    entries = sorted(
+        load_seed_entries(args.crate, args.base_dir, args.seed_file),
+        key=lambda e: json.dumps(e.get("source", ""), sort_keys=True),
+    )
     if not entries:
-        print(f"No high-quality entries found for {args.crate}")
+        print(f"No seed entries found for {args.crate}")
         return
 
     if args.info:
-        print(f"Available high-quality entries for {args.crate}: {len(entries)}")
-        cats = {}
+        print(f"Available seed entries for {args.crate}: {len(entries)}")
+        cats: dict[str, int] = {}
+        with_code = 0
         for e in entries:
             cat = e.get("category", "unknown")
             cats[cat] = cats.get(cat, 0) + 1
+            if has_code_block(e):
+                with_code += 1
+        print(f"With code block: {with_code} / {len(entries)}")
         print("Categories:")
         for cat, count in sorted(cats.items(), key=lambda x: -x[1]):
             print(f"  {cat}: {count}")
         return
 
-    # Load API reference
     api_ref, hallucinations = load_api_reference(args.crate)
     if not api_ref:
         print(f"WARNING: No API reference found for {args.crate}")
 
-    # Output prompts for the specified range
     subset = entries[args.start : args.start + args.count]
     for i, entry in enumerate(subset):
         idx = args.start + i
-        category = select_followup_category(entry)
+        category = select_followup_category(entry, rng)
         source = entry.get("source", {})
-        print(
-            f"=== MULTITURN {idx} | {category} | "
-            f"{source.get('type', '?')} | {source.get('name', '?')} | "
-            f"{source.get('source_file', '?')} ==="
-        )
+        source_str = source if isinstance(source, str) else source.get("source_file", "?")
+        print(f"=== MULTITURN {idx} | {category} | {entry.get('category', '?')} | {source_str} ===")
         print(build_followup_prompt(entry, category, args.crate, api_ref, hallucinations))
         print("=== END ===\n")
 
