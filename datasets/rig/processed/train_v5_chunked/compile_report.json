@@ -1,0 +1,29 @@
+{
+  "crate": "rig",
+  "v5_chunked_retry": {
+    "pilot_001": {
+      "judge_accepted": 71,
+      "compile_checked": 41,
+      "compile_passed": 10,
+      "compile_failed": 31,
+      "skipped_no_code": 30,
+      "compile_rate": "24.4%"
+    },
+    "pilot_002": {
+      "judge_accepted": 71,
+      "compile_checked": 67,
+      "compile_passed": 12,
+      "compile_failed": 55,
+      "skipped_no_code": 4,
+      "compile_rate": "17.9%"
+    },
+    "combined": {
+      "total_judge_accepted": 142,
+      "total_checked": 108,
+      "total_passed": 22,
+      "total_failed": 86,
+      "total_skipped_no_code": 34,
+      "compile_rate_combined": "20.4%"
+    }
+  }
+}
