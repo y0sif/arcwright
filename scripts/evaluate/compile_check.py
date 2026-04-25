@@ -238,6 +238,12 @@ def wrap_snippet(code: str, kind: str, crate: str) -> str:
     crate_import_name = {"axum": "axum", "leptos": "leptos", "rig": "rig"}[crate]
     has_own_imports = f"use {crate_import_name}" in code
     imports = "" if has_own_imports else CRATE_IMPORTS.get(crate, "")
+    # For rig, always ensure the prelude is in scope — many trait methods
+    # (`from_env`, `agent`, `embedding_model`, `extractor`, ...) require
+    # `ProviderClient`, `CompletionClient`, `EmbeddingsClient`, etc., to be
+    # imported. Duplicate `use rig::prelude::*;` is not a compile error.
+    if crate == "rig" and "rig::prelude" not in code:
+        imports += "use rig::prelude::*;\n"
     header = f"{ALLOW_ATTRS}\n{imports}\n"
 
     if kind == "full_program":

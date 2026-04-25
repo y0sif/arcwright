@@ -180,6 +180,14 @@ let val = use_context::<MyType>().expect("context not found");
 
 ### Provider Clients
 ```rust
+// REQUIRED: bring trait methods into scope (or use rig::prelude::*).
+//   use rig::client::ProviderClient;       // for .from_env() / .from_api_key()
+//   use rig::client::CompletionClient;     // for client.agent() and client.completion_model()
+//   use rig::client::EmbeddingsClient;     // for client.embedding_model()
+//   use rig::client::TranscriptionClient;  // for client.transcription_model()
+//   // Or simply: use rig::prelude::*;     // brings in all of the above + more
+
+use rig::prelude::*;
 use rig::providers::openai;
 let client = openai::Client::from_env();     // Uses OPENAI_API_KEY env var
 
@@ -203,6 +211,10 @@ let response = agent.prompt("Hello").await?;
 
 ### Tool Trait (manual implementation, NO #[tool] macro)
 ```rust
+// CANONICAL IMPORT PATHS — use these EXACTLY. Wrong paths cause E0603 / E0432.
+//   use rig::tool::Tool;                       // Tool trait lives in rig::tool
+//   use rig::completion::ToolDefinition;       // ToolDefinition lives in rig::completion
+//                                              // (NOT rig::tool::ToolDefinition — that path is private)
 use rig::tool::Tool;
 
 struct MyTool;
@@ -238,6 +250,13 @@ let agent = client.agent("gpt-4o")
 
 ### Embeddings & Vector Store
 ```rust
+// CANONICAL IMPORT PATHS:
+//   use rig::vector_store::in_memory_store::InMemoryVectorStore;
+//                                              // NOT rig::vector_store::InMemoryVectorStore
+//                                              // NOT rig::embeddings::InMemoryVectorStore
+//   use rig::embeddings::EmbeddingsBuilder;
+//   use rig::client::EmbeddingsClient;          // for client.embedding_model() (also in prelude)
+
 // Both the Embed trait and the Embed derive macro are re-exported at `rig::Embed`
 // (rig-core/src/lib.rs lines 143 + 149: `pub use embeddings::Embed;` and
 // `pub use rig_derive::{Embed, rig_tool as tool_macro};`).
@@ -331,6 +350,107 @@ let rag_agent = client.agent("gpt-4o")
     .build();
 
 let answer = rag_agent.prompt("What is X?").await?;
+```
+
+### Static Context (no vector store)
+```rust
+// rig-core/src/agent/builder.rs:148 and rig-core/src/extractor.rs:349
+// AgentBuilder::context and ExtractorBuilder::context attach a static doc string.
+let agent = client.agent("gpt-4o")
+    .preamble("...")
+    .context("doc 1 contents")
+    .context("doc 2 contents")
+    .build();
+```
+
+### Streaming responses (extra)
+```rust
+// rig-core/src/agent/prompt_request/streaming.rs
+//   .multi_turn(turns: usize) — set multi-turn limit on a streaming PromptRequest
+//   StreamingChat::response() -> &str   // accumulated text after stream ends
+//   StreamingChat::usage() -> Usage     // token usage after stream ends
+let mut stream = agent.stream_chat("Hello", vec![]).await?;
+stream_to_stdout(&agent, &mut stream).await?;
+println!("usage: {:?}", stream.usage());
+```
+
+### ToolSet (manual tool registry)
+```rust
+// rig-core/src/tool/mod.rs — ToolSet/ToolSetBuilder are PUBLIC, not internal
+use rig::tool::{Tool, ToolSet, ToolSetBuilder};
+
+let mut toolset = ToolSet::default();
+toolset.add_tool(MyTool);              // mod.rs:309
+toolset.add_tool_boxed(Box::new(other)); // mod.rs:315
+let defs = toolset.get_tool_definitions().await?; // mod.rs:332
+
+let toolset = ToolSetBuilder::default()
+    .static_tool(MyTool)
+    .build();
+```
+
+### Image / multimodal content
+```rust
+// rig-core/src/completion/message.rs
+use rig::completion::message::{Image, ImageMediaType, ImageDetail};
+// Image is a real struct used to attach images to messages for vision-enabled providers.
+```
+
+### Image generation (provider-specific)
+```rust
+// rig-core/src/image_generation.rs — public module
+//   pub trait ImageGeneration<M>
+//   pub trait ImageGenerationModel
+//   pub struct ImageGenerationRequest, ImageGenerationRequestBuilder, ImageGenerationResponse
+// Available on providers that support it (openai, xai, huggingface, bedrock):
+let model = client.image_generation_model("dall-e-3");
+let response = model.image_generation_request()
+    .prompt("a cat")
+    .build()
+    .send()
+    .await?;
+```
+
+### Transcription (provider-specific)
+```rust
+// rig-core/src/transcription.rs + per-provider transcription.rs files
+//   pub trait Transcription<M>; pub trait TranscriptionModel
+// Constants like groq::WHISPER_LARGE_V3 and huggingface::WHISPER_LARGE_V3 ARE real.
+let model = client.transcription_model(rig::providers::groq::WHISPER_LARGE_V3);
+let response = model.transcription_request()
+    .load_audio_file("input.mp3")
+    .build()
+    .send()
+    .await?;
+```
+
+### Provider model constants (selected — all real)
+```rust
+// rig-core/src/providers/openai/mod.rs, azure.rs, galadriel.rs, groq.rs, huggingface/mod.rs
+//   openai::GPT_4O, GPT_4O_MINI, GPT_4_TURBO, GPT_3_5_TURBO
+//   azure::GPT_4O, GPT_4O_MINI, GPT_4O_REALTIME_PREVIEW
+//   galadriel::GPT_4O, GPT_4O_2024_05_13
+//   groq::WHISPER_LARGE_V3, WHISPER_LARGE_V3_TURBO, LLAMA_3_3_70B_VERSATILE, etc.
+//   huggingface::WHISPER_LARGE_V3, WHISPER_LARGE_V3_TURBO
+//   anthropic::CLAUDE_3_5_SONNET, CLAUDE_3_HAIKU, etc.
+```
+
+### Provider client extras
+```rust
+// Most providers expose:
+//   client.completion_model(model_name) -> CompletionModel
+//   client.embedding_model(model_name) -> EmbeddingModel
+//   client.transcription_model(model_name) -> TranscriptionModel  (where supported)
+//   client.image_generation_model(model_name) -> ImageGenerationModel  (where supported)
+//   client.extractor::<T>(model_name) -> ExtractorBuilder<T>
+// OpenAI client also has: client.responses_api() — switches to Responses API
+```
+
+### RMCP tools (Anthropic-style remote tools)
+```rust
+// rig-core/src/tool/rmcp.rs and rig-core/src/tool/server.rs are public.
+// ToolServer types and remote tool handling exist; APIs include get_tool_definitions(),
+// add_tool(), add_tools() on ToolServer.
 ```
 
 ---
