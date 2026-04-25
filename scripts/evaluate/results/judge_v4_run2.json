@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Excellent counter implementation using create_signal, proper tuple destructuring into (count, set_count), correct set_count.update() pattern, valid view! macro usage with on:click handlers. Follows current Leptos 0.7+ conventions. Minor: inline commentary could be slightly more concise, but explanation is thorough and accurate."
+  },
+  "leptos_02": {
+    "correctness": 7,
+    "completeness": 6,
+    "idiomatic": 7,
+    "crate_knowledge": 7,
+    "explanation": 8,
+    "justification": "Correctly uses #[server] attribute and explains server function mechanics well. However, defines custom ServerError enum instead of using standard ServerFnError. Code is incomplete (cuts off mid-function). Proper explanation of client-server boundary and RPC pattern, but missing complete working example with correct error handling."
+  },
+  "leptos_03": {
+    "correctness": 6,
+    "completeness": 6,
+    "idiomatic": 5,
+    "crate_knowledge": 6,
+    "explanation": 6,
+    "justification": "Uses create_memo correctly for derived signals and proper .get() for accessing signal values. However, uses non-standard Leptos APIs: Evt<HtmlInputElement> is not standard event type handling, console_log! without proper Leptos source, and shows .iter().map() pattern instead of idiomatic For component. Filtering logic is sound but presentation pattern is not current best practice."
+  },
+  "leptos_04": {
+    "correctness": 8,
+    "completeness": 7,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "Proper create_resource usage with correct .loading() and .data() accessors. Clean pattern matching for Ok/Err states and loading state handling. Good structure for async data fetching. Uses serde::Deserialize correctly. Code is incomplete at the end but what's present demonstrates solid understanding of Resource API and state management patterns. Minor: using .then().unwrap_or_else() could be more elegant with Show component."
+  },
+  "leptos_05": {
+    "correctness": 10,
+    "completeness": 10,
+    "idiomatic": 10,
+    "crate_knowledge": 10,
+    "explanation": 10,
+    "justification": "Excellent bug detection and fix. Correctly identifies that create_signal returns (getter, setter) tuple requiring destructuring. Explains why original code fails and provides correct solution using set_count.update(|c| *c += 1) pattern. Clear comparison table, proper explanation of reactive dependency tracking, and demonstrates mastery of Leptos signal semantics. Production-ready analysis."
+  },
+  "axum_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Excellent use of Router::new(), route(), post() handler, Json extractor, StatusCode, and proper error handling with IntoResponse. Code is complete, would compile, and demonstrates Axum 0.7 patterns correctly. Validation logic is present and error handling is idiomatic."
+  },
+  "axum_02": {
+    "correctness": 6,
+    "completeness": 5,
+    "idiomatic": 5,
+    "crate_knowledge": 6,
+    "explanation": 7,
+    "justification": "Uses Tower Service/Layer pattern which is valid but overly complex; Axum prefers middleware::from_fn. Response correctly uses Instant for timing and captures method/path. Major issue: code is incomplete (cuts off at listener.accept). Missing imports for axum::body::Body type, and ServiceBuilder usage is incomplete. The explanation is good but implementation has gaps."
+  },
+  "axum_03": {
+    "correctness": 8,
+    "completeness": 6,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "Correctly uses State extractor with AppState struct and Clone derive. Handler signature properly extracts State(state): State<AppState> and uses Path. Realistic with PgPool usage shown. Main weakness: response is incomplete (cuts off mid-code), but the core pattern and API usage (State, Path, Router, with_state) are correct and idiomatic."
+  },
+  "axum_04": {
+    "correctness": 8,
+    "completeness": 6,
+    "idiomatic": 8,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Excellent technical explanation of FromRequestParts/FromRequest traits, correct ordering rules (State first, body-consuming last), and accurate descriptions of Path, Query, Json, State extractors. Demonstrates strong Axum API knowledge. Weakness: incomplete code example at end (cuts off at 'type AppState'), but the conceptual explanation is production-quality and accurate."
+  },
+  "axum_05": {
+    "correctness": 6,
+    "completeness": 6,
+    "idiomatic": 6,
+    "crate_knowledge": 6,
+    "explanation": 7,
+    "justification": "Attempts correct FromRequestParts pattern for JWT extraction with Bearer token validation and Authorization header parsing. **Critical issue**: Uses #[async_trait::async_trait] without importing or listing in Cargo.toml dependencies. Secondary issue: tries to get AppState from extensions rather than the S parameter of FromRequestParts (should receive state as parameter). Correct concepts (decode, validation, custom rejection type) but implementation has errors that would prevent compilation."
+  },
+  "rig_01": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 1,
+    "justification": "Uses `Agent::new(provider)` and `agent.respond()` which are hallucinated APIs. The real Rig API uses `client.agent(model).build()` with preamble/temperature methods. Imports `rig::{Agent, Provider, OpenAI}` without verifying these exist in the actual crate. Code would not compile against real Rig."
+  },
+  "rig_02": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 2,
+    "justification": "Imports from `rig_ai::` (hallucinated namespace, should be `rig::`), defines `ToolDefinition` and `LLMClient` which don't exist in the actual API. The real API requires implementing the `Tool` trait manually without a `#[tool]` macro. Uses non-existent `AgentConfig` struct. This response would fail immediately at compilation."
+  },
+  "rig_03": {
+    "correctness": 5,
+    "completeness": 6,
+    "idiomatic": 5,
+    "crate_knowledge": 4,
+    "explanation": 6,
+    "justification": "Correctly implements `InMemoryVectorStore` as a custom HashMap-based structure (good pattern), but doesn't use actual Rig APIs like `InMemoryVectorStore::from_documents()`, `EmbeddingsBuilder`, or `embedding_model`. The core Rig integration is missing—code implements a vector store from scratch rather than using Rig's built-in abstraction. No use of `client.embedding_model()` or `.index()` methods."
+  },
+  "rig_04": {
+    "correctness": 4,
+    "completeness": 5,
+    "idiomatic": 4,
+    "crate_knowledge": 3,
+    "explanation": 5,
+    "justification": "Explains RAG concepts well at a high level, but the code uses non-existent types like `VectorStoreClient`, `EmbeddingModel::encode()`, and fictional tool traits. Missing the real Rig API: `client.agent().dynamic_context(n, index)` and proper `EmbeddingsBuilder`/`InMemoryVectorStore` usage. Mentions 'Pinecone' and 'ChromaDB' which are external tools, not Rig's built-in APIs."
+  },
+  "rig_05": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 2,
+    "justification": "Uses fictional imports: `rig::config::Config`, `rig::llm::LLM`, `rig::model::Model`, and `Provider::Anthropic` enum variant that don't exist. The real Rig API requires `use rig::providers::anthropic; let client = anthropic::ClientBuilder::new(api_key).build();` then `client.agent(model).build()`. None of the shown configuration pattern is real Rig API."
+  }
+}

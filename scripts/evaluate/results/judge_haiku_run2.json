@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 8,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Correctly uses create_signal and destructures into (count, set_count). Handlers use set_count.update() idiom properly. Minor: create_signal is deprecated in 0.7+ (prefer signal()), but still works. Extra styling code dilutes focus but is valid."
+  },
+  "leptos_02": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Accurate explanation of #[server] attribute, ServerFnError, and automatic serialization. Shows cfg!(target_arch...) splits correctly. Well-structured with clear diagrams. Minor: truncated at end of client-side code generation example but core concepts complete."
+  },
+  "leptos_03": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Demonstrates both closure-based and create_memo patterns correctly. Uses .with() for signal reads and reactive dependency tracking. Filter logic is sound. Shows performance optimization with memoization, which is current best practice for 0.7+."
+  },
+  "leptos_04": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Uses create_resource with proper reactive dependencies. Suspense with fallback is correct. Shows loading/error/data handling via and_then(). Code is complete and would compile. Minor: explanation could clarify transition() as alternative to Suspense for streaming."
+  },
+  "leptos_05": {
+    "correctness": 10,
+    "completeness": 10,
+    "idiomatic": 9,
+    "crate_knowledge": 10,
+    "explanation": 10,
+    "justification": "Perfectly identifies all three issues: create_signal tuple destructuring, stale closure problem, reactive text non-update. Corrected code uses (count, set_count) destructuring, move || closures, and update() idiom. Explanation is technically accurate and comprehensive."
+  },
+  "axum_01": {
+    "correctness": 8,
+    "completeness": 6,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 7,
+    "justification": "Uses real Axum APIs (Router, Json, StatusCode, State) and correct async handler pattern. Validator crate is external but fine. Main issue: code truncated at Router setup (response cuts off mid-sentence). JSON extraction, error handling with IntoResponse all correct."
+  },
+  "axum_02": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Excellent middleware implementation using middleware::from_fn(). Correctly accesses req.method(), req.uri().path(), tracks Instant timing. Follows Axum 0.7 patterns. tracing integration is idiomatic. Production-ready code with proper async/await."
+  },
+  "axum_03": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "State extractor pattern perfectly implemented. Uses State<S> correctly, with_state() on Router setup correct, handler signatures show State first (correct ordering). PgPool example is real and idiomatic. Error handling and structure solid."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Excellent explanation of extractor pattern. Correctly documents Path, Query, Json, State with accurate ordering rule (body consumer last). ShowsFromRequest/FromRequestParts traits. Code examples are valid. No hallucinations; accurate technical content."
+  },
+  "axum_05": {
+    "correctness": 8,
+    "completeness": 5,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 7,
+    "justification": "Correct use of FromRequestParts trait for custom JWT extractor. Authorization header extraction pattern is accurate. JwtError implements IntoResponse correctly. Major issue: response is truncated mid-implementation. Partial code but correct approach shown."
+  },
+  "rig_01": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "Uses real openai::Client::new() and .completion_model() APIs correctly. Interactive loop with string-based system prompt is functional. Minor: string concatenation for system prompts is workable but not idiomatic compared to proper message-based API."
+  },
+  "rig_02": {
+    "correctness": 3,
+    "completeness": 5,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 4,
+    "justification": "CRITICAL HALLUCINATION: Claims .tool(\"name\", \"description\", async_fn) works, but Rig requires implementing Tool trait manually. API ref shows Tool trait with const NAME, type Args/Output, async definition() and call(). Response presents fake tool-registration API not found in real Rig."
+  },
+  "rig_03": {
+    "correctness": 5,
+    "completeness": 3,
+    "idiomatic": 4,
+    "crate_knowledge": 4,
+    "explanation": 5,
+    "justification": "InMemoryVectorStore::new() and .add_document()/.search() look plausible but response is incomplete (cut mid-example). Imports like 'rig_core::embeddings' unclear vs standard 'rig' crate. Mentions embedding_model but no concrete example of real Rig embedding APIs (EmbeddingsBuilder, .document())."
+  },
+  "rig_04": {
+    "correctness": 6,
+    "completeness": 6,
+    "idiomatic": 6,
+    "crate_knowledge": 5,
+    "explanation": 7,
+    "justification": "Good conceptual explanation of RAG flow. Uses real APIs: embedding_model(\"text-embedding-3-small\"), InMemoryVectorStore::new(), .dynamic_context(). However, 'VectorStoreIndex::new()' not in API ref (uses .index() instead). Good structure but mixes verified with unverified APIs."
+  },
+  "rig_05": {
+    "correctness": 7,
+    "completeness": 6,
+    "idiomatic": 7,
+    "crate_knowledge": 6,
+    "explanation": 7,
+    "justification": "Uses real anthropic::Client::new() and .model() correctly. Shows .prompt() and streaming examples. Mentions .system() for system prompts which appears in code but not explicitly in API ref. Generally correct but some methods (.system()) need verification against actual Anthropic provider API in Rig."
+  }
+}

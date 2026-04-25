@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 7,
+    "completeness": 8,
+    "idiomatic": 6,
+    "crate_knowledge": 7,
+    "explanation": 7,
+    "justification": "Code uses correct `create_signal` API and destructured tuple. Event handlers use `.update()` which is good. However, explicitly mentions `create_derived_signal` in pro tips (lines 37-38) which is a hallucinated API (per api_reference.md DOES NOT EXIST section). Also references Leptos 0.6 but the API reference is for 0.7+. Code itself would compile and work, but advice contains incorrect/deprecated patterns."
+  },
+  "leptos_02": {
+    "correctness": 8,
+    "completeness": 9,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Excellent explanation of `#[server]` macro, ServerFnError, client/server boundary handling, and SSR behavior. Code example correctly shows `#[server(GetUser, \"/api\", \"POST\")]` attribute with proper Result return type. Accurately describes compile-time code generation and conditional implementation. One minor note: mentions `server_fn` crate re-export is correct. No hallucinated APIs detected."
+  },
+  "leptos_03": {
+    "correctness": 6,
+    "completeness": 7,
+    "idiomatic": 6,
+    "crate_knowledge": 5,
+    "explanation": 7,
+    "justification": "Uses `Signal::derive()` which is correct, but explanation is incomplete. Key issues: (1) references `create_memo` as alternative but doesn't explain that `Signal::derive` is new in 0.7+; (2) example shows `{move || active_tasks()...}` syntax which requires closure evaluation, but api_reference shows `.For` component is idiomatic for lists; (3) mentions `Signal::map()` without explaining it fully. Code would work but pattern is less idiomatic than using `<For>` directly."
+  },
+  "leptos_04": {
+    "correctness": 8,
+    "completeness": 7,
+    "idiomatic": 7,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "Correctly uses `create_resource()` with proper async closure syntax. Proper error handling with Result<T, String> and None/Ok/Err matching. Includes gloo_net imports which are appropriate for CSR. Response gets cut off mid-paragraph but covers loading/error/success states well. Accurately explains resource semantics and reactive re-rendering."
+  },
+  "leptos_05": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Perfect bug identification and fix. Correctly identifies both issues: (1) `create_signal` returns tuple that must be destructured, (2) `.get()` in view breaks reactivity. Corrected code uses proper tuple destructuring `(count, set_count)` and idiomatic `.update()` pattern. Accurately explains why passing signal directly `{count}` enables reactivity. No hallucinations, all APIs correct per reference."
+  },
+  "axum_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Uses Router::new(), .route(path, post(handler)), Json extractor, StatusCode::CREATED, and proper async handlers. Error handling with custom AppError + IntoResponse is idiomatic. Validation with serde + validator crate is production-ready, though relies on external dependency. Code would compile and covers all key expectations."
+  },
+  "axum_02": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Correctly implements middleware::from_fn with proper signature (Request<B>, Next<B>) -> Response. Uses Instant::now() for timing and tracing::info!() for structured logging. Layer application with .layer() is correct. Code is complete, idiomatic Axum 0.7+, and includes excellent production tips about skipping health checks and using tower-http."
+  },
+  "axum_03": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Uses State<AppState> extractor with .with_state(state) on Router, both core Axum 0.7+ patterns. AppState correctly derives Clone (required for State extractor). sqlx::PgPool uses Arc internally making Clone cheap. Handler extracts State(state): State<AppState>. All key expectations met with production-grade example using actual database."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Accurately explains FromRequestParts vs FromRequest distinction and correctly states critical ordering rule: body-consuming extractors (Json, Form) must come LAST because body consumption via Request::extensions. Provides correct reason and idiomatic example ordering State → Path → Query → Json. All extractors listed correctly match current Axum APIs."
+  },
+  "axum_05": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Implements FromRequestParts<AppState> with correct #[axum::async_trait] attribute. Properly extracts Authorization header, validates Bearer scheme, and uses DecodingKey::from_secret() with state.jwt_secret. Custom AuthError type implements IntoResponse. All APIs are real and correct; covers FromRequestParts, Authorization header extraction, token validation with exp checking, and custom rejection type."
+  },
+  "rig_01": {
+    "correctness": 6,
+    "completeness": 7,
+    "idiomatic": 5,
+    "crate_knowledge": 4,
+    "explanation": 6,
+    "justification": "Uses `openai::Client::new(&api_key)` which is hallucinated (should be `from_env()` or constructor without version). Uses `client.completion_model(\"gpt-4o\")` (correct) but then calls `rig::Agent::new(model)` which is hallucinated—correct is `client.agent(\"gpt-4o\").build()`. The `.preamble()` method is correct, and `.prompt()` is valid. Code would not compile due to Agent::new() hallucination."
+  },
+  "rig_02": {
+    "correctness": 3,
+    "completeness": 5,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 4,
+    "justification": "Hallucinated multiple APIs: uses `#[async_trait::async_trait]` and trait with `fn name()`, `fn description()`, `fn parameters()` returning serde_json::Value—the correct Rig tool is `Tool` trait with `const NAME`, `type Args`, `type Output`, and `definition()` method. Uses `.tools(vec![Box::new(...)])` which is hallucinated (correct is `.tool(MyTool)`). Code structure fundamentally wrong for Rig's actual Tool trait."
+  },
+  "rig_03": {
+    "correctness": 4,
+    "completeness": 5,
+    "idiomatic": 3,
+    "crate_knowledge": 3,
+    "explanation": 5,
+    "justification": "Uses non-existent APIs like `EmbeddingModelExt` trait and `EmbeddingModel::TEXT_EMBEDDING_3_SMALL` constant (hallucinated). Calls `vector_store.add_documents()` and `.search()` which don't match real Rig API. Correct Rig uses `EmbeddingsBuilder`, `InMemoryVectorStore::from_documents()`, and `index.top_n()`. Large portions of code would not compile."
+  },
+  "rig_04": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 5,
+    "justification": "Explanation is accurate but code example is almost entirely hallucinated. Uses non-existent modules like `rig::embeddings::openai`, `rig::rag`, `Retriever::new()`, `AgentBuilder::with_retriever()`, and `.query()` method. Correct Rig uses `client.agent()`, `dynamic_context(n, index)`, and `.prompt()`. The conceptual explanation (stages, composition) is good, but code would not compile."
+  },
+  "rig_05": {
+    "correctness": 7,
+    "completeness": 8,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "Uses `rig::providers::anthropic`, `anthropic::Client::new(&api_key)` (correct), `client.completion_model()` (valid), and correct model constants like `anthropic::CLAUDE_3_5_SONNET`. Correctly shows `.with_system()` method and streaming with `.stream_prompt()`. Code is production-ready and demonstrates proper provider abstraction. Minor: constants may vary by Rig version, but the pattern is correct."
+  }
+}

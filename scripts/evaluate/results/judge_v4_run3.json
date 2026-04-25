@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Uses create_signal, proper (getter, setter) destructuring, set_count.update() pattern, view! macro, and on:click handlers correctly. Complete working code with CSS examples. Minor: explanation could be slightly more concise but technically accurate throughout."
+  },
+  "leptos_02": {
+    "correctness": 8,
+    "completeness": 8,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Correctly explains #[server] attribute, ServerFnError, automatic serialization, and SSR boundary handling. Comprehensive coverage of security concerns. Response is cut off mid-sentence, affecting completeness. All mentioned APIs are valid and well-contextualized."
+  },
+  "leptos_03": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Properly demonstrates create_signal for source data, create_memo for derived computation with closure-based filtering, reactive dependency tracking. Complete working example with User struct and toggle functionality. Shows idiomatic Leptos patterns for memos."
+  },
+  "leptos_04": {
+    "correctness": 6,
+    "completeness": 6,
+    "idiomatic": 5,
+    "crate_knowledge": 6,
+    "explanation": 6,
+    "justification": "Correctly identifies create_resource and async data fetching pattern, but the implementation has a critical flaw: attempting to match on Resource state directly as enum variants (Loading, Error, Ok) doesn't reflect the actual Leptos API. Correct APIs mentioned but incorrect usage pattern shown; Resource requires .get() or proper Suspense component pattern, not direct enum matching."
+  },
+  "leptos_05": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Precisely identifies that create_signal returns a tuple requiring destructuring into (count, set_count). Correctly explains set_count.update() as safer than set(). Shows proper use of {count} without .get() in view!. Excellent bug detection and explanation of the correct signal API."
+  },
+  "axum_01": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 8,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Uses Router::new(), post() routing, Json extractor, StatusCode, and .with_state() correctly. Proper serde Deserialize/Serialize, Uuid::new_v4() for ID generation, and custom AppError with IntoResponse. Code is truncated but patterns are production-ready. Minor: uses Arc<Mutex<Vec<User>>> for state instead of real database, but that's acceptable for the example."
+  },
+  "axum_02": {
+    "correctness": 5,
+    "completeness": 4,
+    "idiomatic": 4,
+    "crate_knowledge": 5,
+    "explanation": 6,
+    "justification": "Response implements custom tower::Layer and LoggingService manually, which is NOT idiomatic Axum. The API reference clearly shows the preferred pattern is axum::middleware::from_fn() with a simple async function. Code is incomplete/truncated and the response even acknowledges the simpler approach exists. Correct pattern should be: `router.layer(middleware::from_fn(my_middleware))` with async fn, not manual Tower layers."
+  },
+  "axum_03": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Correctly uses State<T> extractor, Arc wrapping for thread-safe state, and .with_state() on Router. Explains the pattern well and shows proper integration with sqlx::PgPool. Code examples are clear and follow Axum 0.7+ conventions. Type alias `type AppState = Arc<PgPool>` is clean and idiomatic."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Excellent deep-dive explanation of FromRequest vs FromRequestParts, correctly identifying that body-consuming extractors (Json) must be last in handler signature. Accurately covers Path<T>, Query<T>, Json<T>, State<T> with proper use cases. Correctly notes compile-time type checking and automatic error handling. No hallucinations detected."
+  },
+  "axum_05": {
+    "correctness": 8,
+    "completeness": 7,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 7,
+    "justification": "Correctly implements FromRequestParts (right choice since extracting headers, not consuming body). Uses jsonwebtoken crate properly with decode(), Validation, DecodingKey. Custom AuthError type with IntoResponse trait implementation is correct. Handles Authorization header parsing properly. Code is truncated but shows production-ready patterns. Minor: uses async_trait annotation which is valid but code fragment is incomplete."
+  },
+  "rig_01": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 4,
+    "justification": "Response fabricates entire API with non-existent imports (rig::agent::Agent, rig::provider::OpenAIProvider). Verified API requires rig::providers::openai::Client::from_env() and client.agent().preamble().build(). Custom struct ChatAgent with provider is hallucinated; code would not compile."
+  },
+  "rig_02": {
+    "correctness": 2,
+    "completeness": 2,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 5,
+    "justification": "Hallucinated Tool struct with name/description/parameters/handler fields instead of implementing Tool trait. Verified API requires async definition() and call() methods. Uses fabricated rig::Agent and ToolCall types. No mention of Tool trait implementation or serde_json schema correctness."
+  },
+  "rig_03": {
+    "correctness": 3,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 5,
+    "justification": "Implements custom EmbeddingGenerator trait and MockEmbeddingModel instead of using verified EmbeddingsBuilder and InMemoryVectorStore. Code is structurally sound but bypasses actual Rig APIs. Missing verified client.embedding_model() and proper InMemoryVectorStore::from_documents() integration."
+  },
+  "rig_04": {
+    "correctness": 3,
+    "completeness": 4,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 7,
+    "justification": "Explanation of RAG pipeline is conceptually accurate but code examples use hallucinated rig_ai namespace and VectorDbClient. Never mentions verified .dynamic_context(n, index) method. Fabricates Tool trait with non-existent execute() method instead of actual Rig APIs."
+  },
+  "rig_05": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "Uses hallucinated rig::llm::LLMProvider trait (explicitly on hallucination list). Verified API is anthropic::ClientBuilder. Fabricates entire provider architecture that doesn't exist. No mention of verified client creation or .agent() method. Code structure is completely wrong for actual Rig Anthropic integration."
+  }
+}

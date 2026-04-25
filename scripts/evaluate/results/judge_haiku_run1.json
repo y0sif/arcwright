@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "All signal APIs correct: create_signal returns tuple, destructuring accurate, set_count.update() valid, closure reactivity proper. Code compiles. Minor: CSS inclusion is helpful but beyond scope."
+  },
+  "leptos_02": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "#[server] macro explained correctly with proper function signatures, ServerFnError mentioned, automatic serialization accurate, client usage with create_resource valid. Truncated but no errors in shown portion."
+  },
+  "leptos_03": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "create_memo for memoization is correct 0.7+ API, items.with() closure pattern is idiomatic, For component with key/children correct, reactive dependency tracking shown properly. Advanced example with multiple filters."
+  },
+  "leptos_04": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "create_resource usage correct, #[server] macro properly applied, ServerFnError legitimate API, Suspense with fallback valid, error handling pattern shown. Advanced version with status checking also accurate."
+  },
+  "leptos_05": {
+    "correctness": 10,
+    "completeness": 10,
+    "idiomatic": 10,
+    "crate_knowledge": 10,
+    "explanation": 10,
+    "justification": "Perfectly identifies core bug: create_signal returns (ReadSignal, WriteSignal) tuple needing destructuring. Correctly diagnoses static evaluation vs reactive closure. Both corrected solutions valid; functional call syntax idiom shown."
+  },
+  "axum_01": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Uses Router::new(), Json extractor (last in args), StatusCode::CREATED, and proper async handler pattern. Custom ApiError implements IntoResponse. Minor: code truncated at end but shows full working pattern for validation and error handling."
+  },
+  "axum_02": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Correctly uses middleware::Next, Request type, and Instant for timing. Shows both basic println and tracing-based approaches. Proper layer integration. Truncated in advanced section but core logging patterns are accurate and idiomatic."
+  },
+  "axum_03": {
+    "correctness": 9,
+    "completeness": 7,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "State<AppState> extractor usage correct, sqlx PgPool setup accurate, Router::with_state() called properly. AppState struct cloneable. Advanced example starts but truncates. Shows real-world pattern with database and optional cache state."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 7,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Correctly explains FromRequest vs FromRequestParts, body-consuming extractor ordering rule explicitly stated. Path, Query, Json, State examples all accurate. Practical example section incomplete but foundational knowledge is correct and well-articulated."
+  },
+  "axum_05": {
+    "correctness": 9,
+    "completeness": 7,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "FromRequestParts impl pattern correct, Claims struct with serde, JwtService with encode/decode from jsonwebtoken crate, AuthError implements IntoResponse. Response truncated mid-implementation but core JWT extractor design is sound and follows Axum patterns."
+  },
+  "rig_01": {
+    "correctness": 8,
+    "completeness": 7,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 7,
+    "justification": "Uses real Rig APIs: openai::Client, .agent(), .preamble(), .build(), .prompt(). Code is correct and would compile. Minor: temperature() method shown in advanced example but not fully integrated into basic example."
+  },
+  "rig_02": {
+    "correctness": 5,
+    "completeness": 4,
+    "idiomatic": 5,
+    "crate_knowledge": 4,
+    "explanation": 5,
+    "justification": "Tool trait attempt uses const NAME/DESCRIPTION correctly, but run() method should be async fn call() per reference. Missing actual .tool() usage on agent. Incomplete multi-turn example truncated. Hallucination risk: Tool impl signature doesn't match reference."
+  },
+  "rig_03": {
+    "correctness": 4,
+    "completeness": 3,
+    "idiomatic": 5,
+    "crate_knowledge": 4,
+    "explanation": 5,
+    "justification": "Uses EmbeddingsBuilder and InMemoryVectorStore (real APIs), but wrong method names: .embed_string() and .embed_document() don't match reference (.document() in builder). Incomplete code (truncated). Response is missing key-expectations coverage for semantic search implementation."
+  },
+  "rig_04": {
+    "correctness": 5,
+    "completeness": 3,
+    "idiomatic": 5,
+    "crate_knowledge": 4,
+    "explanation": 6,
+    "justification": "Mentions .dynamic_context() (real API from reference), but examples show wrong methods: .embeddings_model() (should be .embedding_model), .insert() (undefined), .index() signature incorrect. Code truncated mid-implementation. Explanation is reasonable but implementation has multiple hallucinations."
+  },
+  "rig_05": {
+    "correctness": 6,
+    "completeness": 6,
+    "idiomatic": 6,
+    "crate_knowledge": 6,
+    "explanation": 6,
+    "justification": "Anthropic client setup is reasonable but .completion() and .with_parameters() methods are not in reference. Uses .model() correctly. Missing proper imports. Some code sections are truncated. Implementation would not compile as-written (undefined methods). Anthropic version in reference uses ClientBuilder which is shown here."
+  }
+}
