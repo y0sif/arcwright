@@ -24,6 +24,7 @@ build/
 
 # Data (raw data can be large, keep processed datasets tracked)
 datasets/*/raw/
+datasets/combined/v5/
 *.tar.gz
 *.zip
 
