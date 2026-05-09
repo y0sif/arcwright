@@ -164,10 +164,19 @@ def assert_no_leakage(train: list[dict], test: list[dict]) -> None:
 
 
 def strip_internal(records: list[dict]) -> list[dict]:
-    """Remove _-prefixed bookkeeping fields before publishing."""
+    """Remove _-prefixed bookkeeping fields and normalize `source` to a string.
+
+    The `source` field is a dict in v3/v4 entries (chunk metadata) and a string in
+    v5 entries — PyArrow rejects mixed struct/non-struct columns, so JSON-serialize
+    dicts to keep the column homogeneous on HF Hub.
+    """
     cleaned = []
     for r in records:
-        cleaned.append({k: v for k, v in r.items() if not k.startswith("_")})
+        out = {k: v for k, v in r.items() if not k.startswith("_")}
+        src = out.get("source")
+        if isinstance(src, dict):
+            out["source"] = json.dumps(src, ensure_ascii=False)
+        cleaned.append(out)
     return cleaned
 
 
