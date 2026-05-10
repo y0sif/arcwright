@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Perfect signal destructuring and view! macro usage. Uses .update() correctly per Leptos 0.7+ best practices. Minor: explanation could elaborate on why .update() is preferred over .set()."
+  },
+  "leptos_02": {
+    "correctness": 7,
+    "completeness": 8,
+    "idiomatic": 6,
+    "crate_knowledge": 8,
+    "explanation": 7,
+    "justification": "Server function explanation is thorough and correct, covering #[server], ServerFnError, and async. Code example uses Promise-style .then() which is not idiomatic Leptos 0.7 (should use await). Minor hallucination of async patterns."
+  },
+  "leptos_03": {
+    "correctness": 3,
+    "completeness": 3,
+    "idiomatic": 3,
+    "crate_knowledge": 7,
+    "explanation": 7,
+    "justification": "Correctly identifies create_memo for derived signals and proper dependency tracking. CRITICAL BUG: view! uses Vue.js v-for syntax instead of Leptos <For> component. Code will not compile due to framework contamination."
+  },
+  "leptos_04": {
+    "correctness": 4,
+    "completeness": 5,
+    "idiomatic": 4,
+    "crate_knowledge": 6,
+    "explanation": 6,
+    "justification": "Correctly uses gloo_net::http::Request and Resource API concepts. MAJOR ISSUES: create_resource syntax is malformed (two async blocks instead of proper closure); view! uses non-standard Switch/When components instead of Leptos Show + .map() pattern. Concept sound, syntax severely wrong."
+  },
+  "leptos_05": {
+    "correctness": 2,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 2,
+    "explanation": 2,
+    "justification": "Misdiagnoses the bug entirely. The actual bug is that create_signal returns (getter, setter) tuple but code assigns to single variable count, so count.set() fails. Suggests create_effect as fix (wrong). Correct fix is destructuring: let (count, set_count) = create_signal(0)."
+  },
+  "axum_01": {
+    "correctness": 8,
+    "completeness": 9,
+    "idiomatic": 6,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "POST handler correctly uses Router::new().route().with_state(), Json extractor, and StatusCode::CREATED. Code would compile. Minor idiom issue: uses Mutex<Vec> for state instead of Arc<RwLock> or channel pattern, but valid for demo."
+  },
+  "axum_02": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 3,
+    "explanation": 4,
+    "justification": "Fundamentally broken implementation of Layer/Service traits with incorrect trait bounds, missing imports, and type mismatches in from_request_parts signature. Would not compile. Missing the idiomatic middleware::from_fn pattern entirely. Timing concept is correct but execution fails completely."
+  },
+  "axum_03": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Correctly uses State<AppState> extractor, .with_state() on Router, Arc wrapping for thread safety, and sqlx::PgPool. Handler signature is correct. Code would compile and work. Clear explanation of Arc semantics. Idiomatic Axum 0.7+ pattern."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 8,
+    "idiomatic": 8,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Excellent explanation of extractor order (Path, Query, Json, State) and the rule that body-consuming extractors must be last. Mentions FromRequestParts trait. Handler example signature is correct and would compile. Explanation is clear and technically accurate per the API reference."
+  },
+  "axum_05": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 4,
+    "justification": "FromRequestParts implementation signature is fundamentally wrong: takes (RequestParts<Error>) instead of (&mut Parts, &S) per API reference. HeaderValue handling is incorrect. Uses non-existent #[axum::handler] macro. Unit struct JwtAuth never deserializes/validates JWT. Would not compile. Missing proper JWT validation logic and token parsing entirely."
+  },
+  "rig_01": {
+    "correctness": 2,
+    "completeness": 5,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 6,
+    "justification": "Uses hallucinated `rig_ai::` namespace (blocklist line 475) and wrong client initialization. Should be `openai::Client::from_env()`. Method `.respond()` not in API reference; should be `.prompt()`. Missing required trait imports (ProviderClient, CompletionClient)."
+  },
+  "rig_02": {
+    "correctness": 3,
+    "completeness": 6,
+    "idiomatic": 4,
+    "crate_knowledge": 3,
+    "explanation": 7,
+    "justification": "Tool trait implemented correctly per reference, but uses `.with_tools()` instead of `.tool()` (line 247). Uses `rig::Agent::new()` which is hallucinated per line 476; should use `client.agent().build()`. Missing `use rig::prelude::*` and explicit trait imports."
+  },
+  "rig_03": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 5,
+    "justification": "Fabricates `EmbeddingService::new()` which doesn't exist in API reference. Should use `EmbeddingsBuilder` (line 279) and `InMemoryVectorStore::from_documents()` (line 285). Methods `.embed_documents()` and `.search()` are hallucinated; reference shows `EmbeddingsBuilder.document()` and `index.top_n()`."
+  },
+  "rig_04": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 6,
+    "justification": "Explanation text is decent but example code uses hallucinated APIs: `Pinecone::new()` (not in reference), `Agent::new()` (line 476), `.with_retriever()` (explicitly blocklisted line 483). Correct mention of `.dynamic_context()` (line 349) but context unused in shown code."
+  },
+  "rig_05": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "Uses `AnthropicClient::from_env()` and `Claude35` which don't match API reference pattern (lines 195-198 show `anthropic::ClientBuilder`). Doesn't follow agent pattern at all; should use `client.agent(model).preamble().build()`. Response is minimal placeholder code, not functional example."
+  }
+}

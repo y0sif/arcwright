@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Correct usage of create_signal with tuple destructuring, proper set_count.update() syntax, and functional on:click handlers. Code compiles. Minor: uses create_signal (deprecated in favor of signal()) but still works in 0.7+. Explanation is clear and accurate."
+  },
+  "leptos_02": {
+    "correctness": 4,
+    "completeness": 6,
+    "idiomatic": 3,
+    "crate_knowledge": 5,
+    "explanation": 6,
+    "justification": "Major API correctness issue: #[server(fn get_user_data(id: u32))] is incorrect syntax. Correct syntax per API ref is #[server(GetPosts, \"/api\")] with route name + path. Example won't compile. Conceptual explanation of server boundary is solid, but the code example has hallucinated macro syntax. Missing correct route name pattern."
+  },
+  "leptos_03": {
+    "correctness": 3,
+    "completeness": 5,
+    "idiomatic": 2,
+    "crate_knowledge": 6,
+    "explanation": 7,
+    "justification": "create_memo usage and closure logic are correct. Critical code bug: <li for=item={item}>{(item.get())}</li> is wrong syntax. Leptos uses <For each=... key=... children=...> component (per API ref), not for= attribute. Code won't compile. Explanation about Memo is accurate, but view! macro has hallucinated iteration syntax."
+  },
+  "leptos_04": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 2,
+    "crate_knowledge": 4,
+    "explanation": 5,
+    "justification": "create_resource usage is mostly correct. Critical issue: view! contains hallucinated components <Switch>, <When>, <None> which don't exist in Leptos 0.7. Correct pattern uses closures with pattern matching or <Show> component. Also uses gloo_net without explicit import/setup. Code won't compile. Generic explanation of resource loading is reasonable but implementation is fundamentally broken."
+  },
+  "leptos_05": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 2,
+    "explanation": 2,
+    "justification": "Completely misses the actual bug. The bug in the provided code is missing tuple destructuring: create_signal(0) returns (getter, setter), not a signal with .set() method. Correct fix is let (count, set_count) = create_signal(0). Response's fix using create_effect is incorrect and doesn't address the actual problem. Demonstrates fundamental misunderstanding of signal API."
+  },
+  "axum_01": {
+    "correctness": 8,
+    "completeness": 9,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Uses Router::new(), .route(post()), .with_state(), Json extractor, StatusCode, IntoResponse tuples all correctly. Validation logic present (empty checks, duplicate detection). UUID generation via Uuid::new_v4() is correct. Includes CORS middleware (extra but valid). All key APIs verified against reference. Minor: could clarify Mutex vs async state but implementation is sound."
+  },
+  "axum_02": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 2,
+    "crate_knowledge": 3,
+    "explanation": 5,
+    "justification": "Attempts tower::Layer + Service pattern but implementation is fundamentally broken. Service impl declares `type Response = S::Future` (wrong — should be Response<Body>). poll_ready signature incorrect. Uses tokio::spawn to log which bypasses proper error handling and response chain. Mentions tower_http::TraceLayer::new_for_http() (valid) but doesn't use it in main example. Would not compile. Explanation describes concepts correctly but code fails execution."
+  },
+  "axum_03": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 4,
+    "justification": "Contains a critical hallucination: attempts to impl State<AppState> for AppState trait (not a real trait in Axum). The custom impl would not compile. Router.with_state() usage is correct syntax, but the custom State extractor impl is invented. Get_user handler signature using State extractor is correct pattern, but the surrounding code structure fails. Per data quality rules, hallucinated trait impls are a blocker: v2 failed for similar reasons. Doesn't compile."
+  },
+  "axum_04": {
+    "correctness": 7,
+    "completeness": 8,
+    "idiomatic": 7,
+    "crate_knowledge": 6,
+    "explanation": 8,
+    "justification": "Correctly explains FromRequest/FromRequestParts and ordering (Path → Query → Json → State). Correctly identifies that body-consuming extractors must be last. Code examples use Path((user_id): Path<u32>) and Query patterns correctly. ISSUE: Mentions 'Connect' as a final extractor — not a real Axum extractor (hallucination per api_reference.md). Explanation is mostly accurate and helpful despite the Connect error. The core extractor ordering and concept are sound."
+  },
+  "axum_05": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "Multiple critical hallucinations make this non-functional: (1) RequestParts<AppState> doesn't exist — should be RequestParts. (2) .get(AUTHORIZATION).await is async but RequestParts methods aren't async. (3) #[axum::router(protected)] macro doesn't exist — Axum doesn't have this routing macro. (4) Unauthorized custom rejection type used but never defined. (5) from_request_parts implementation structure is wrong. Does not implement actual Axum 0.7+ patterns. Code would not compile. Per data quality rules, hallucinatory FromRequestParts impls poison training."
+  },
+  "rig_01": {
+    "correctness": 2,
+    "completeness": 1,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 4,
+    "justification": "Multiple hallucinated APIs: Agent::new() (should be client.agent()), .system_prompt() (should be .preamble()), .model() as method, .chat() (should be .prompt()), wrong module paths (rig::agents, rig::client::ProviderClient), made-up web_search(). Code will not compile. Explanation attempts structure but references non-existent methods."
+  },
+  "rig_02": {
+    "correctness": 2,
+    "completeness": 2,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "Tool trait implementation has correct structure but Tool trait impl missing required const NAME, type Args/Output, and proper method signatures per api_reference.md:222-242. Agent construction uses hallucinated Agent::new() and agent.reasoning() (non-existent method). No use of actual client.agent().tool() pattern. Code will not compile."
+  },
+  "rig_03": {
+    "correctness": 1,
+    "completeness": 1,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "Confuses Faiss library with Rig's vector store API. Uses rig::embeddings::Embedding (wrong—should use Embed derive macro per line 267), embedding_model.encode() (non-existent—use EmbeddingsBuilder per line 279-283), faiss::IndexFlatL2 (external library, not Rig), wrong Ollama integration. Correct API is InMemoryVectorStore::from_documents(embeddings) per line 285. Code will not compile; mixes external crate with Rig incorrectly."
+  },
+  "rig_04": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 5,
+    "justification": "Conceptual explanation of RAG is reasonable, but code example is completely hallucinated: rig::rag module doesn't exist (no VectorStore, Retriever, RAGChain types), OpenAIEmbeddings non-existent (use client.embedding_model()), embeddings.from_chunks() wrong (use EmbeddingsBuilder + InMemoryVectorStore), RAGChain::new() doesn't exist (use .dynamic_context(2, index) per line 349), similarity_search() wrong method (should be .top_n() per line 289). Explanation text is conceptually on-track but provided code is non-functional."
+  },
+  "rig_05": {
+    "correctness": 2,
+    "completeness": 1,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "Wrong import and client construction: AnthropicClient namespace doesn't exist—should be use rig::providers::anthropic; anthropic::ClientBuilder::new() per api_reference.md:195-198. Method chain .chat_completion(Claude35::default()) is hallucinated; should be client.agent(\"claude-3-5-sonnet\").preamble(...).prompt(...). Methods .system() and .user() on model don't exist. Code will not compile. Explanation identifies the right provider but implementation is completely wrong."
+  }
+}
