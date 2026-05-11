@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 8,
+    "completeness": 9,
+    "idiomatic": 8,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Uses create_signal(0) which is DEPRECATED per Leptos 0.7+ (should be signal(0)), but code compiles and runs correctly. Correctly implements view! macro, on:click handlers, and set_count.update() for state mutations. Explanation is clear and technically sound despite the deprecated API choice."
+  },
+  "leptos_02": {
+    "correctness": 6,
+    "completeness": 6,
+    "idiomatic": 7,
+    "crate_knowledge": 6,
+    "explanation": 6,
+    "justification": "Conceptually understands server functions and #[server] attribute, but explanation is vague on API details. Mentions call! macro which is non-standard, lacks precise code examples showing #[server(Name, \"/api\")] pattern from api_reference.md. Missing clarity on ServerFnError and automatic serialization boundary. Explanation lacks concrete, compilable examples."
+  },
+  "leptos_03": {
+    "correctness": 5,
+    "completeness": 5,
+    "idiomatic": 4,
+    "crate_knowledge": 6,
+    "explanation": 5,
+    "justification": "Uses create_memo correctly for derived signals and filter logic is sound, but example contains a malformed syntax error: cx=\"on:click={...}\" is invalid JSX/RSX. Unclear if example compiles. create_memo is correct per Leptos API but the broken syntax and unclear rendering logic significantly damage correctness. Closure-based derivation concept is present but execution is flawed."
+  },
+  "leptos_04": {
+    "correctness": 4,
+    "completeness": 6,
+    "idiomatic": 6,
+    "crate_knowledge": 5,
+    "explanation": 6,
+    "justification": "Uses create_resource correctly per api_reference.md, but critical API misuse: user_resource.get().await is wrong. Resource.get() returns ResourceState enum, not a Future—cannot .await. Should use Suspense component or match on ResourceState directly per api_reference.md examples. Loading/error/data state coverage is conceptually present but implementation is broken. Tokio::time::sleep in client code is also suspicious."
+  },
+  "leptos_05": {
+    "correctness": 2,
+    "completeness": 1,
+    "idiomatic": 5,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "CRITICAL: Completely misidentifies the bug. Prompt asks what's wrong with let count = create_signal(0) (no destructuring); the actual bug per key_expectations is that create_signal returns a TUPLE (getter, setter) requiring destructure: let (count, set_count) = create_signal(0). Response incorrectly claims create_signal is 'not a valid macro' then contradicts itself by using it as correct. Fails to identify the fundamental signal API requirement."
+  },
+  "axum_01": {
+    "correctness": 8,
+    "completeness": 9,
+    "idiomatic": 8,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Production-ready code using correct Axum 0.7 APIs: Router::new(), post(), Json<T>, State<Arc<AppState>>, StatusCode::CREATED, IntoResponse. Full working example with proper Cargo.toml. Validates input, generates UUID correctly. Minor: HeaderMap::new() in response tuple is unconventional but works. Handler signature follows extractor ordering rules correctly."
+  },
+  "axum_02": {
+    "correctness": 2,
+    "completeness": 2,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "Critical compilation failure. Middleware function signature is invalid for middleware::from_fn() — incorrect generic bound S and incompatible parameter list. Attempts to call req.method() and req.uri() AFTER passing req to next.call(), which consumes the request. The function does not implement a valid middleware signature. Code will not compile despite correct conceptual explanation."
+  },
+  "axum_03": {
+    "correctness": 5,
+    "completeness": 6,
+    "idiomatic": 6,
+    "crate_knowledge": 8,
+    "explanation": 7,
+    "justification": "Correctly uses State<Arc<AppState>>, with_state(), Arc pattern. However, code won't compile as-is: handler returns (StatusCode, user) but User is not shown to implement IntoResponse; sqlx::query_as!() macro requires compile-time database schema validation not configured; response error types mix String with typed result, creating type incompatibilities. Conceptually sound but incomplete implementation."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 10,
+    "explanation": 10,
+    "justification": "Excellent explanation-only response (not code generation). Accurately explains Path, Query, Json, State extractors with correct Axum 0.7 semantics. Correctly describes FromRequest vs FromRequestParts, body consumption rule, extractor precedence, and ordering constraints. Includes working code examples and clear summary table. All key_expectations covered with technical precision. No hallucinations or inaccuracies."
+  },
+  "axum_05": {
+    "correctness": 2,
+    "completeness": 2,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 3,
+    "justification": "Critical multiple compilation failures: FromRequest<Arc<AppState>> is invalid signature (should be FromRequest<S> or FromRequestParts<S>); references undefined next in FromRequest context; Claims has no scopes field but AuthenticatedUser struct uses it; missing jsonwebtoken encode/EncodingKey imports; exp field type mismatch (usize vs DateTime from chrono which isn't in dependencies); CORS allow_headers() passed single HeaderName instead of iterator. Code cannot compile despite clear explanation of JWT pattern."
+  },
+  "rig_01": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 2,
+    "justification": "Fundamentally broken. Uses completely hallucinated APIs: rig_ai:: (wrong namespace), Agent::new() (doesn't exist), Provider::openai() (wrong pattern), SystemPrompt (should be .preamble()). Real Rig pattern requires use rig::prelude::*; and openai::Client::from_env(); then client.agent(model).preamble().build(). No valid Rig code whatsoever."
+  },
+  "rig_02": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 4,
+    "justification": "Severely broken despite conceptual understanding. Uses #[derive(Tool)] macro (HALLUCINATED — API ref: doesn't exist), #[derive(Agent)] (HALLUCINATED), ToolUsePolicy::Auto (HALLUCINATED). Real Rig tool use requires manual impl Tool for MyTool { ... } per api_reference.md. The code struct shows tool definition shape but completely misses actual Tool trait implementation. Explanation is clear but all APIs are wrong."
+  },
+  "rig_03": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 4,
+    "justification": "Almost entirely hallucinated. Uses: EmbeddingModel::new() (should be client.embedding_model()), model.embed() (should use EmbeddingsBuilder), VectorStore::new() (wrong module, should be InMemoryVectorStore), nalgebra::DVector (not Rig's pattern), store.search() (should be index.top_n()). Correct API pattern per reference: EmbeddingsBuilder.document().build().await? then InMemoryVectorStore::from_documents() then index.top_n(query, n). Explanation is clear but virtually zero correct API usage."
+  },
+  "rig_04": {
+    "correctness": 2,
+    "completeness": 5,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 6,
+    "justification": "Explanation of RAG concept is solid and conceptually accurate. Code examples are heavily hallucinated: VectorStore::new(model) (wrong API), EmbeddingModel::AllMiniLMl6v2 (should use string name), Document::new() (HALLUCINATED), vector_store.index() (HALLUCINATED), Agent::new(llm, store) (HALLUCINATED), agent.ask() (should be .prompt()). Missing .dynamic_context() which is the real Rig RAG API per reference. Explanation demonstrates understanding but code is non-functional."
+  },
+  "rig_05": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 5,
+    "justification": "Hallucinated Anthropic provider API throughout. Uses Client::new().provider(Provider::Anthropic) (completely wrong — real API: anthropic::ClientBuilder::new() per api_reference.md line 196), Model::Claude3Opus (should use constant like anthropic::CLAUDE_3_5_SONNET per line 435), .chat(conversation) (HALLUCINATED). Real pattern: use rig::providers::anthropic; let client = anthropic::ClientBuilder::new(api_key).anthropic_version().build(); then client.agent(model). Explanation shows understanding but all Anthropic-specific APIs are hallucinated."
+  }
+}

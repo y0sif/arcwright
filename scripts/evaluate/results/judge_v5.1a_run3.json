@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 7,
+    "completeness": 6,
+    "idiomatic": 6,
+    "crate_knowledge": 7,
+    "explanation": 8,
+    "justification": "Code functions correctly with signals, view!, and event handlers. Uses deprecated create_signal instead of modern signal(). Unnecessary splitting into multiple files (app.rs, main.rs, index.html) for a single component reduces clarity. Explanation is detailed and accurate."
+  },
+  "leptos_02": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 8,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Excellent deep explanation of server functions, serialization, and the client/server boundary. Correct #[server] syntax and ServerError pattern. One minor issue: client-side example uses create_effect instead of Resource for fetching, but explanation content is sound. Comprehensive table and walkthrough."
+  },
+  "leptos_03": {
+    "correctness": 1,
+    "completeness": 3,
+    "idiomatic": 3,
+    "crate_knowledge": 5,
+    "explanation": 5,
+    "justification": "CRITICAL: The For loop has syntax errors (duplicate each= attribute, uses undefined 'id' variable). Code will not compile. create_memo usage is correct, but rendering implementation is completely broken. Explanation of derivation concepts is sound but explanation doesn't match non-functional code."
+  },
+  "leptos_04": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 5,
+    "justification": "CRITICAL: Misunderstands Resource API. Attempts to access user_resource.loading, .error, .data as direct fields when Resource.get() returns Option<Result<T,E>>. Code will not compile. Also uses tokio::time::sleep which doesn't work in WASM. Explanation of concepts is reasonable but implementation is fundamentally wrong."
+  },
+  "leptos_05": {
+    "correctness": 1,
+    "completeness": 2,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 3,
+    "justification": "CRITICAL FAILURE on bug detection: The 'corrected' code is IDENTICAL to the buggy code. Fails to identify that create_signal returns a tuple (getter, setter) - correct fix is: let (count, set_count) = create_signal(0);. Instead, response incorrectly claims 'let count = create_signal(0)' is correct when it fundamentally misuses Leptos' core signal API. Demonstrates fundamental misunderstanding of signal destructuring."
+  },
+  "axum_01": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 9,
+    "justification": "Complete, working implementation. Router, Json extractor, State pattern, StatusCode, Uuid generation all correct per API reference. Proper use of Arc for shared state, async/await, TraceLayer. Comprehensive with Cargo.toml, main.rs, test commands, and clear explanation of key concepts. Only minor: validation could be more comprehensive (e.g., email format check)."
+  },
+  "axum_02": {
+    "correctness": 3,
+    "completeness": 4,
+    "idiomatic": 3,
+    "crate_knowledge": 4,
+    "explanation": 5,
+    "justification": "Middleware signature is broken: `async fn logging_middleware<B>(state: State<AppState>, req: axum::http::Request<B>, next: Next)` is incorrect. State extractor should not be placed before Request in from_fn middleware. Correct pattern would be capturing State via closure or using a different approach. Code as written will not compile. Explanation attempts to cover tower::Service/Layer but broken implementation undermines credibility."
+  },
+  "axum_03": {
+    "correctness": 3,
+    "completeness": 4,
+    "idiomatic": 4,
+    "crate_knowledge": 4,
+    "explanation": 5,
+    "justification": "Critical bug: Routes defined as `/users/:id` and `/users` but handlers lack Path extractor. get_user handler signature is `async fn get_user(State(state): State<Arc<AppState>>)` with no Path(id) parameter, causing route to never match the :id segment. This is a fundamental extractor ordering violation. Arc wrapping and State extraction are correct, but missing Path extractor makes code non-functional. sqlx usage is correct but handler signatures don't match routes."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Excellent explanation of Axum extractor pattern. Covers Path, Query, Json, State with accurate descriptions. Sensible ordering guidelines (State → Path → Query → Body). Code examples compile and follow best practices. Explanation of declarative style, type safety, and composability is clear and helpful. Minor: Doesn't explicitly mention the critical rule that body-consuming extractors (Json, Form, etc.) must be LAST in signature, though this is well-explained in api_reference.md."
+  },
+  "axum_05": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 3,
+    "crate_knowledge": 4,
+    "explanation": 5,
+    "justification": "Multiple critical bugs: (1) AuthenticatedUser struct never defined—code references AuthenticatedUser { user_id } but struct is missing entirely, causing compilation failure. (2) Error return `&format!(...)` creates lifetime error with &'static str rejection type. (3) from_request_parts takes `state: AppState` directly, not `State<AppState>` (though this may work depending on extractor impl, the pattern is non-idiomatic). Code as written will not compile. FromRequestParts pattern is conceptually correct, but execution has fundamental structural flaws."
+  },
+  "rig_01": {
+    "correctness": 2,
+    "completeness": 4,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 6,
+    "justification": "Response is deeply hallucinated. Uses #[derive(Agent)], Provider::OpenAI enum variant, #[derive(Capability)], agent.respond() — NONE of which exist in Rig. Missing canonical API: openai::Client::from_env(), client.agent(model), .preamble(), .build(). The code would not compile. Explanation is clear but teaches wrong patterns. CRITICAL: model has no knowledge of actual Rig initialization."
+  },
+  "rig_02": {
+    "correctness": 1,
+    "completeness": 3,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 5,
+    "justification": "Multiple critical hallucinations: uses rig_ai:: namespace (WRONG, should be rig::), #[derive(Tool)] macro (doesn't exist, must impl Tool trait manually), ToolInput/ToolOutput enums (hallucinated), Agent::new() (wrong, should be client.agent(model)), agent.add_tool() (wrong, should be .tool(MyTool) in builder), agent.run() (wrong pattern). Lacks Tool trait impl, ToolDefinition, proper import paths. This is perhaps the highest-risk category — tool use is fundamental to Rig and response teaches completely wrong API."
+  },
+  "rig_03": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 5,
+    "justification": "Severe hallucinations in core APIs: rig_ai:: namespace (wrong), EmbeddingModel::new(string) (wrong pattern, should be client.embedding_model(name)), Document::new() (not in Rig), VectorStore::new() (should be InMemoryVectorStore::from_documents()), embedding_model.embed() (doesn't take document directly), Vector::new() (hallucinated). Missing: EmbeddingsBuilder, Embed derive macro, proper vector store initialization. Code cannot compile against real Rig. Explanation shows understanding of concepts but implementation is fiction."
+  },
+  "rig_04": {
+    "correctness": 3,
+    "completeness": 6,
+    "idiomatic": 3,
+    "crate_knowledge": 2,
+    "explanation": 7,
+    "justification": "Explanation of RAG concept is solid and accurate at high level. However, code blocks contain hallucinations: Tool::new(string) (not real API, should impl Tool trait), .tools([retriever]) (should be .tool(MyTool)), ProviderConfig/Agent builder patterns don't match actual Rig. Missing critical API: .dynamic_context(n, index) which is THE canonical way to connect vector store to agent in Rig. Response demonstrates conceptual understanding but fails on API details. Better than rig_01/02/03 because explanation carries value, but code is unreliable."
+  },
+  "rig_05": {
+    "correctness": 3,
+    "completeness": 5,
+    "idiomatic": 2,
+    "crate_knowledge": 2,
+    "explanation": 6,
+    "justification": "Starts with correct rig:: imports (encouraging), but deviates into hallucinated APIs: AnthropicClient::new() pattern unverified, ProviderConfig builder (not in reference), Agent::new().with_provider() (wrong pattern entirely). Correct API requires: use rig::providers::anthropic; anthropic::ClientBuilder::new(api_key).anthropic_version(...).build(); then client.agent(model).preamble(...).build(). Missing: exact anthropic client initialization from docs. Provider-agnostic concept is understood but execution teaches wrong abstraction pattern. Not worst because it at least attempts the right namespace and structure."
+  }
+}

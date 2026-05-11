@@ -1,0 +1,122 @@
+{
+  "leptos_01": {
+    "correctness": 8,
+    "completeness": 8,
+    "idiomatic": 7,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Solid counter implementation with create_signal (deprecated in 0.7+ but functional), proper view! macro, event handlers, and .update() semantics. Explanation is clear and accurate about signal reactivity. Minor issue: uses deprecated create_signal instead of signal(). All key_expectations met. Code should compile and run."
+  },
+  "leptos_02": {
+    "correctness": 7,
+    "completeness": 6,
+    "idiomatic": 7,
+    "crate_knowledge": 8,
+    "explanation": 8,
+    "justification": "Strong conceptual explanation of #[server] attribute, ServerFnError, automatic serialization, and SSR compatibility. Correctly describes the RPC boundary and client-server communication. However, code examples are incomplete/pseudo-code (UserProfile fetch_user_data call is not properly integrated). Explanation compensates but completeness is limited due to partial examples. Core concepts accurate."
+  },
+  "leptos_03": {
+    "correctness": 8,
+    "completeness": 8,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 8,
+    "justification": "Excellent example of derived signals using create_memo for reactive filtering. The closure-based derivation with .iter().filter().cloned().collect() is idiomatic and correct. Uses signal(vec![...]) or create_signal appropriately. Covers all key_expectations: Signal, closure-based derivation, reactive dependency tracking. Code should compile and work. Only minor: could mention memo vs Signal distinction more explicitly."
+  },
+  "leptos_04": {
+    "correctness": 6,
+    "completeness": 6,
+    "idiomatic": 5,
+    "crate_knowledge": 7,
+    "explanation": 7,
+    "justification": "Shows create_resource correctly and basic loading/error handling. However, implementation has significant issues: uses leptos_router without proper setup, mock async fetch with tokio::time::sleep (not idiomatic for Leptos—should use fetch API or server functions), Router setup is incomplete, mount_to_body wouldn't work as shown with Router. The view! pattern for displaying results via match is correct but awkward compared to using Transition/Suspense. Shows understanding but execution is problematic. Key_expectations partially met."
+  },
+  "leptos_05": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 4,
+    "crate_knowledge": 3,
+    "explanation": 4,
+    "justification": "FAILS to identify the core bug: create_signal returns a TUPLE (getter, setter) that must be destructured as (count, set_count), not used as a single value. The response misattributes the issue to signal scope/re-rendering (incorrect for 0.7+ component-level signals). The 'fix' shown is identical to the original code, making the response confusing and unhelpful. Key_expectations explicitly require identifying tuple destructuring—this response misses it entirely. Demonstrates misunderstanding of Leptos signal API."
+  },
+  "axum_01": {
+    "correctness": 8,
+    "completeness": 8,
+    "idiomatic": 7,
+    "crate_knowledge": 8,
+    "explanation": 9,
+    "justification": "Correct Router, Json extractor, StatusCode, State pattern. Full working example with validation and ID generation. Minor issue: uses Arc<Mutex<>> for state which is correct but returns plain StatusCode string instead of (StatusCode, Json<User>). Good explanation and test examples. All Axum 0.7 APIs correct."
+  },
+  "axum_02": {
+    "correctness": 2,
+    "completeness": 3,
+    "idiomatic": 1,
+    "crate_knowledge": 3,
+    "explanation": 4,
+    "justification": "CRITICAL COMPILE ERROR: Middleware tries to use req.method() and req.uri() AFTER moving req into next.call(req).await. The request is consumed and cannot be accessed again. Generic trait bound on S is also incorrect/unused. Correct pattern would extract timing and metadata BEFORE calling next. This code will not compile. Shows misunderstanding of Axum middleware ownership rules despite having the right high-level idea."
+  },
+  "axum_03": {
+    "correctness": 6,
+    "completeness": 7,
+    "idiomatic": 5,
+    "crate_knowledge": 6,
+    "explanation": 8,
+    "justification": "Uses State correctly but with redundant Arc wrapping: State<Arc<AppState>> where AppState already contains Arc-friendly PgPool. PgPool is Clone so single Arc is sufficient. Code will work but is over-engineered. Correctly shows with_state() and Router pattern. sqlx integration is correct. Missing idiomatic pattern: AppState should derive Clone and be wrapped in Arc at app construction, not in handler."
+  },
+  "axum_04": {
+    "correctness": 9,
+    "completeness": 9,
+    "idiomatic": 9,
+    "crate_knowledge": 9,
+    "explanation": 10,
+    "justification": "Excellent explanation-only response. Correctly describes FromRequest/FromRequestParts trait pattern, ordering rules (State first, body-consuming last), and dependency resolution. Table is clear and accurate. No code, but explanation alone demonstrates deep Axum knowledge. Correctly identifies all common extractors and their roles. No errors."
+  },
+  "axum_05": {
+    "correctness": 3,
+    "completeness": 6,
+    "idiomatic": 4,
+    "crate_knowledge": 5,
+    "explanation": 7,
+    "justification": "MAJOR ISSUE: async_trait crate not listed in Cargo.toml but #[async_trait::async_trait] is required for FromRequest impl. Code will not compile. Also, decode::<Claims>(token, &key, None) should use &validation, not None. Good conceptual approach: custom extractor, Authorization header, JWT validation. Shows Router integration. Missing: actual route protection demonstration (protected_route still needs extractor in handler). Explanation is good but implementation is broken."
+  },
+  "rig_01": {
+    "correctness": 2,
+    "completeness": 6,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 6,
+    "justification": "Hallucinated core APIs: Agent::new(), Provider trait, with_system_prompt(), agent.respond(). Completely wrong initialization pattern—should use openai::Client::from_env() + client.agent(model).preamble().build(). Missing client creation entirely. Code will not compile. Explanation is well-structured but APIs are fiction."
+  },
+  "rig_02": {
+    "correctness": 1,
+    "completeness": 4,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 5,
+    "justification": "Fatal hallucinations: #[derive(Tool)] macro doesn't exist (must impl Tool trait), ToolInput/ToolOutput types don't exist, Agent::new(tools) wrong, agent.run() doesn't exist. Entire tool pattern is fiction. Should use async impl Tool with definition() + call(). Code will not compile. Explanation of flow is reasonable but implementation is 100% wrong."
+  },
+  "rig_03": {
+    "correctness": 1,
+    "completeness": 3,
+    "idiomatic": 1,
+    "crate_knowledge": 1,
+    "explanation": 4,
+    "justification": "Critical hallucination: rig_ai:: namespace doesn't exist—it's rig::. EmbeddingModel::new() wrong (should be client.embedding_model(name)). InMemoryVectorStore API wrong (missing EmbeddingsBuilder). Document type not from rig. vector_store.search() doesn't exist. Uses wrong import paths throughout. Code will not compile. Some structure is present but fundamentally broken."
+  },
+  "rig_04": {
+    "correctness": 8,
+    "completeness": 6,
+    "idiomatic": 7,
+    "crate_knowledge": 7,
+    "explanation": 9,
+    "justification": "No code hallucinations—conceptually accurate explanation of RAG pipeline: embedding, chunking, vector store, similarity search, context injection. Correctly implies .dynamic_context(n, index) pattern without explicit code. Explanation is excellent and idiomatic. Weakness: lacks concrete Rig API code example (no embedding_model(), EmbeddingsBuilder, InMemoryVectorStore usage shown). But what is present is correct."
+  },
+  "rig_05": {
+    "correctness": 1,
+    "completeness": 5,
+    "idiomatic": 2,
+    "crate_knowledge": 1,
+    "explanation": 6,
+    "justification": "Hallucinated structs/patterns: Agent (wrong constructor), LLMConfig (doesn't exist with that shape), rig::llm::Provider::Anthropic (wrong namespace), agent.run() (doesn't exist). Should use anthropic::ClientBuilder::new(key).anthropic_version().build() + client.agent(model).preamble().build(). Code will not compile. Explanation of concepts is reasonable but entire code example is fiction."
+  }
+}
