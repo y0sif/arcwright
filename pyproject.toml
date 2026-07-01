@@ -59,8 +59,9 @@ dev = [
 ]
 
 [project.urls]
-Repository = "https://github.com/y0sif/Arcwright"
-Documentation = "https://github.com/y0sif/Arcwright/tree/main/docs"
+Repository = "https://github.com/y0sif/arcwright"
+Model = "https://huggingface.co/y0sif/Arcwright"
+Dataset = "https://huggingface.co/datasets/y0sif/Arcwright-v4-Combined"
 
 [tool.ruff]
 line-length = 100

@@ -1,55 +1,89 @@
+# ---------------------------------------------------------------------------
 # Python
+# ---------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
+*.egg
 dist/
 build/
-*.egg
 .venv/
+venv/
+env/
+.python-version
 
-# Environment
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Secrets / environment (NEVER commit real credentials)
+# ---------------------------------------------------------------------------
 .env
-.env.local
+.env.*
+!.env.example
+.netrc
+.huggingface/
+*.pem
+*.key
 
-# IDE
+# ---------------------------------------------------------------------------
+# Jupyter
+# ---------------------------------------------------------------------------
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------------
+# Data — raw/scraped inputs can be large; curated processed datasets stay tracked
+# ---------------------------------------------------------------------------
+datasets/*/raw/
+datasets/combined/v5/
+*.tar.gz
+*.zip
+*.parquet
+
+# ---------------------------------------------------------------------------
+# Model artifacts — published on Hugging Face, too large / not needed in git
+# ---------------------------------------------------------------------------
+models/
+checkpoints/
+checkpoint*/
+outputs/
+adapter*/
+lora*/
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
+*.onnx
+
+# Experiment tracking
+wandb/
+lightning_logs/
+
+# Hugging Face / model caches
+.cache/
+
+# ---------------------------------------------------------------------------
+# Editors / OS / local tooling
+# ---------------------------------------------------------------------------
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Data (raw data can be large, keep processed datasets tracked)
-datasets/*/raw/
-datasets/combined/v5/
-*.tar.gz
-*.zip
-
-# Model artifacts (too large for git)
-models/
-checkpoints/
-*.bin
-*.safetensors
-*.gguf
-*.pt
-*.pth
-
-# Weights & Biases
-wandb/
-
-# OS
 .DS_Store
 Thumbs.db
+.mcp.json
 
-# Internal docs (project knowledge base, not public)
+# ---------------------------------------------------------------------------
+# Internal project docs & agent state (working knowledge base, not published)
+# ---------------------------------------------------------------------------
 docs/
-
-# HuggingFace cache
-.cache/
-
-# Claude Code machine-local state
 .claude/projects/
 .claude/scheduled_tasks.lock
